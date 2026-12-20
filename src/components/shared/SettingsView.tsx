@@ -1,0 +1,229 @@
+import React, { useState } from 'react';
+import { Download, LogOut, Trash2 } from 'lucide-react';
+import { toast } from 'sonner';
+import type { HealthModule } from '../../lib/health-calculations.ts';
+import type { BootstrapPayload } from '../../lib/types.ts';
+import { PWAInstallButton } from '../PWAInstall.tsx';
+import { Button, Card, Dialog, FieldLabel, Input, Select } from '../ui/primitives.tsx';
+
+interface SettingsViewProps {
+  data: BootstrapPayload;
+  onUpdateProfile: (payload: {
+    displayName: string;
+    activeModule: HealthModule;
+    averageCycleLength: number;
+    averagePeriodLength: number;
+    lutealPhaseLength: number;
+  }) => Promise<void>;
+  onExportData: () => Promise<void>;
+  onDeleteAccount: () => Promise<void>;
+  onSignOut: () => Promise<void>;
+  onOpenResources?: () => void;
+}
+
+export const SettingsView: React.FC<SettingsViewProps> = ({
+  data,
+  onUpdateProfile,
+  onExportData,
+  onDeleteAccount,
+  onSignOut,
+  onOpenResources,
+}) => {
+  const [displayName, setDisplayName] = useState(data.user.displayName ?? '');
+  const [activeModule, setActiveModule] = useState<HealthModule>(data.user.activeModule);
+  const [avgCycle, setAvgCycle] = useState(data.user.averageCycleLength);
+  const [avgPeriod, setAvgPeriod] = useState(data.user.averagePeriodLength);
+  const [luteal, setLuteal] = useState(data.user.lutealPhaseLength);
+  const [saving, setSaving] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [confirmText, setConfirmText] = useState('');
+  const [deleting, setDeleting] = useState(false);
+
+  return (
+    <div className="space-y-8 max-w-3xl">
+      <div>
+        <p className="text-xs text-[#68625C] mb-1">Account · Privacy &amp; data control</p>
+        <h1 className="font-display text-3xl font-medium text-[#262321] tracking-tight">
+          Settings
+        </h1>
+        <p className="mt-1 text-sm text-[#68625C]">
+          Signed in as {data.user.email}
+        </p>
+      </div>
+
+      <Card>
+        <h2 className="font-display text-xl font-medium text-[#262321] mb-4">Profile &amp; defaults</h2>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            setSaving(true);
+            void onUpdateProfile({
+              displayName: displayName.trim() || data.user.email.split('@')[0],
+              activeModule,
+              averageCycleLength: avgCycle,
+              averagePeriodLength: avgPeriod,
+              lutealPhaseLength: luteal,
+            })
+              .then(() => toast.success('Preferences saved.'))
+              .finally(() => setSaving(false));
+          }}
+          className="space-y-4"
+        >
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <FieldLabel htmlFor="set-name">Preferred name</FieldLabel>
+              <Input
+                id="set-name"
+                value={displayName}
+                onChange={(e) => setDisplayName(e.target.value)}
+              />
+            </div>
+            <div>
+              <FieldLabel htmlFor="set-module">Active health module</FieldLabel>
+              <Select
+                id="set-module"
+                value={activeModule}
+                onChange={(e) => setActiveModule(e.target.value as HealthModule)}
+              >
+                <option value="menstrual">Menstrual Tracker</option>
+                <option value="pregnancy">Pregnancy Tracker</option>
+                <option value="postpartum">Postpartum Tracker</option>
+              </Select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <FieldLabel htmlFor="set-cycle" hint="days">
+                Default cycle length
+              </FieldLabel>
+              <Input
+                id="set-cycle"
+                type="number"
+                min={20}
+                max={45}
+                value={avgCycle}
+                onChange={(e) => setAvgCycle(Number(e.target.value) || 28)}
+              />
+            </div>
+            <div>
+              <FieldLabel htmlFor="set-period" hint="days">
+                Default period length
+              </FieldLabel>
+              <Input
+                id="set-period"
+                type="number"
+                min={1}
+                max={12}
+                value={avgPeriod}
+                onChange={(e) => setAvgPeriod(Number(e.target.value) || 5)}
+              />
+            </div>
+            <div>
+              <FieldLabel htmlFor="set-luteal" hint="days">
+                Luteal phase
+              </FieldLabel>
+              <Input
+                id="set-luteal"
+                type="number"
+                min={10}
+                max={16}
+                value={luteal}
+                onChange={(e) => setLuteal(Number(e.target.value) || 14)}
+              />
+            </div>
+          </div>
+
+          <div className="flex justify-end pt-2">
+            <Button type="submit" variant="primary" disabled={saving}>
+              {saving ? 'Saving...' : 'Save preferences'}
+            </Button>
+          </div>
+        </form>
+      </Card>
+
+      <Card className="space-y-4">
+        <h2 className="font-display text-xl font-medium text-[#262321]">Your records &amp; privacy</h2>
+        <p className="text-sm text-[#5A544E] leading-relaxed">
+          Switching modules never deletes historical records. You can download a complete JSON copy of
+          every cycle, pregnancy log, postpartum entry, appointment, reminder, and journal note at any time.
+        </p>
+
+        <div className="flex flex-wrap items-center gap-3 pt-1">
+          <Button
+            variant="secondary"
+            disabled={exporting}
+            onClick={() => {
+              setExporting(true);
+              void onExportData()
+                .then(() => toast.success('Health data export downloaded.'))
+                .finally(() => setExporting(false));
+            }}
+          >
+            <Download className="w-4 h-4" />
+            <span>{exporting ? 'Preparing export...' : 'Export all data (JSON)'}</span>
+          </Button>
+          <PWAInstallButton />
+          {onOpenResources && (
+            <Button variant="outline" onClick={onOpenResources} className="lg:hidden">
+              <span>Educational library</span>
+            </Button>
+          )}
+          <Button variant="outline" onClick={() => void onSignOut()}>
+            <LogOut className="w-4 h-4" />
+            <span>Sign out</span>
+          </Button>
+        </div>
+      </Card>
+
+      <Card className="border-[#E8C5C9] bg-[#FCF7F7] space-y-3">
+        <h2 className="font-display text-xl font-medium text-[#7D363F]">Permanent data deletion</h2>
+        <p className="text-sm text-[#684C50] leading-relaxed">
+          Deleting your account permanently removes all menstrual, pregnancy, postpartum, appointment,
+          reminder, and journal records from the database. This action cannot be undone.
+        </p>
+        <div>
+          <Button variant="danger" onClick={() => setDeleteDialogOpen(true)}>
+            <Trash2 className="w-4 h-4" />
+            <span>Delete account and all records</span>
+          </Button>
+        </div>
+      </Card>
+
+      <Dialog
+        open={deleteDialogOpen}
+        onClose={() => setDeleteDialogOpen(false)}
+        title="Confirm permanent deletion"
+        description="Type DELETE below to permanently erase your account and all health records."
+      >
+        <div className="space-y-4">
+          <Input
+            value={confirmText}
+            onChange={(e) => setConfirmText(e.target.value)}
+            placeholder="Type DELETE"
+            aria-label="Confirmation text"
+          />
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" onClick={() => setDeleteDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              variant="danger"
+              disabled={confirmText !== 'DELETE' || deleting}
+              onClick={() => {
+                setDeleting(true);
+                void onDeleteAccount().finally(() => {
+                  setDeleting(false);
+                  setDeleteDialogOpen(false);
+                });
+              }}
+            >
+              {deleting ? 'Deleting...' : 'Permanently delete'}
+            </Button>
+          </div>
+        </div>
+      </Dialog>
+    </div>
+  );
+};
