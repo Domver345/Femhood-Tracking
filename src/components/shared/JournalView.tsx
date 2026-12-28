@@ -14,6 +14,7 @@ import {
   Select,
   Textarea,
 } from '../ui/primitives.tsx';
+import { WellnessImage } from '../visuals/WellnessImage.tsx';
 
 interface JournalViewProps {
   data: BootstrapPayload;
@@ -110,11 +111,10 @@ export const JournalView: React.FC<JournalViewProps> = ({ data, onSaveEntry, onD
             </div>
           </div>
           <div className="md:col-span-5 min-h-[180px] max-h-[250px] md:max-h-none">
-            <img
+            <WellnessImage
               src="/src/assets/images/illust_journal_botanical_1798477711662.jpg"
               alt="Illustration of an open cream journal with a rose silk ribbon, herbal tea, and lavender"
-              referrerPolicy="no-referrer"
-              className="h-full w-full object-cover"
+              fallbackTone="cream"
             />
           </div>
         </div>
@@ -150,11 +150,9 @@ export const JournalView: React.FC<JournalViewProps> = ({ data, onSaveEntry, onD
 
       {filtered.length === 0 ? (
         <EmptyState
-          icon={<BookOpen className="w-5 h-5" />}
+          spotKind="journal"
           title="No journal entries yet"
           description="Write down symptoms, emotional reflections, or questions to bring to your next appointment."
-          illustrationSrc="/src/assets/images/illust_journal_botanical_1798477711662.jpg"
-          illustrationAlt="Open wellness journal with botanical stems"
           action={
             <Button variant="primary" size="sm" onClick={openNew}>
               Write first entry

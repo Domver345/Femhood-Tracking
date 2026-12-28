@@ -2,6 +2,8 @@ import React from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { X } from 'lucide-react';
 import { cn } from '../../lib/utils.ts';
+import { EmptyStateSpot, type EmptySpotKind } from '../visuals/EmptyStateSpots.tsx';
+import { WellnessImage } from '../visuals/WellnessImage.tsx';
 
 const buttonVariants = cva(
   'inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 rounded-2xl text-sm font-semibold transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50 disabled:pointer-events-none cursor-pointer active:scale-[0.99]',
@@ -201,27 +203,33 @@ export const Dialog: React.FC<{
 };
 
 export const EmptyState: React.FC<{
-  icon: React.ReactNode;
+  icon?: React.ReactNode;
   title: string;
   description: string;
   action?: React.ReactNode;
   illustrationSrc?: string;
   illustrationAlt?: string;
-}> = ({ icon, title, description, action, illustrationSrc, illustrationAlt = '' }) => (
-  <div className="rounded-3xl border border-[#F2DFE6] bg-gradient-to-br from-white via-[#FFF9F6] to-[#FFF1F4] px-6 py-9 text-center">
+  spotKind?: EmptySpotKind;
+}> = ({ icon, title, description, action, illustrationSrc, illustrationAlt = '', spotKind }) => (
+  <div className="rounded-3xl border border-[#F2DFE6] bg-gradient-to-br from-white via-[#FFF9F6] to-[#FFF1F4] px-6 py-8 text-center">
     {illustrationSrc ? (
-      <div className="mx-auto mb-5 w-48 max-w-full aspect-[4/3] overflow-hidden rounded-2xl border border-[#F2DFE6] bg-white shadow-sm">
-        <img
+      <div className="mx-auto mb-4 w-44 max-w-full aspect-[4/3] overflow-hidden rounded-2xl border border-[#F2DFE6] bg-white shadow-sm">
+        <WellnessImage
           src={illustrationSrc}
           alt={illustrationAlt}
-          referrerPolicy="no-referrer"
-          className="h-full w-full object-cover"
+          fallbackTone="rose"
         />
       </div>
-    ) : (
-      <div className="mx-auto mb-3.5 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FCE4EB] text-[#D94B70]">
-        {icon}
+    ) : spotKind ? (
+      <div className="mx-auto mb-3 flex justify-center">
+        <EmptyStateSpot kind={spotKind} />
       </div>
+    ) : (
+      icon && (
+        <div className="mx-auto mb-3.5 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FCE4EB] text-[#D94B70]">
+          {icon}
+        </div>
+      )
     )}
     <h4 className="font-display text-xl font-medium text-[#35252B]">{title}</h4>
     <p className="mx-auto mt-1.5 max-w-md text-sm text-[#88747D] leading-relaxed">{description}</p>

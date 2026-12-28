@@ -106,7 +106,7 @@ export const CareView: React.FC<CareViewProps> = ({
 
           {data.appointments.length === 0 ? (
             <EmptyState
-              icon={<CalendarCheck className="w-5 h-5" />}
+              spotKind="appointments"
               title="No appointments scheduled"
               description="Track upcoming checkups, ultrasounds, lab work, and postpartum follow-up visits."
               action={
@@ -178,7 +178,7 @@ export const CareView: React.FC<CareViewProps> = ({
 
           {data.reminders.length === 0 ? (
             <EmptyState
-              icon={<Bell className="w-5 h-5" />}
+              spotKind="reminders"
               title="No reminders yet"
               description="Add gentle daily check-in, prenatal vitamin, or feeding schedule reminders."
             />

@@ -31,6 +31,16 @@ import {
   Textarea,
   TintedIconBox,
 } from '../ui/primitives.tsx';
+import {
+  buildCyclePhases,
+  CyclePhaseCards,
+  CyclePhaseWheel,
+  detectPhaseKey,
+  getMoodIcon,
+  getSymptomIcon,
+  type CyclePhaseKey,
+} from '../visuals/MenstrualVisuals.tsx';
+import { WellnessImage } from '../visuals/WellnessImage.tsx';
 
 interface MenstrualModuleProps {
   data: BootstrapPayload;
@@ -79,6 +89,33 @@ export const MenstrualModule: React.FC<MenstrualModuleProps> = ({
       ),
     [data.cycles, data.user.averageCycleLength, data.user.averagePeriodLength, data.user.lutealPhaseLength],
   );
+
+  const cyclePhases = useMemo(
+    () =>
+      buildCyclePhases(
+        prediction.averageCycleLength,
+        prediction.averagePeriodLength,
+        data.user.lutealPhaseLength,
+      ),
+    [prediction.averageCycleLength, prediction.averagePeriodLength, data.user.lutealPhaseLength],
+  );
+
+  const currentPhaseKey = useMemo(
+    () =>
+      detectPhaseKey(
+        prediction.currentCycleDay,
+        prediction.averageCycleLength,
+        prediction.averagePeriodLength,
+        data.user.lutealPhaseLength,
+      ),
+    [
+      prediction.currentCycleDay,
+      prediction.averageCycleLength,
+      prediction.averagePeriodLength,
+      data.user.lutealPhaseLength,
+    ],
+  );
+  const [selectedPhaseKey, setSelectedPhaseKey] = useState<CyclePhaseKey>(currentPhaseKey);
 
   // Cycle modal state
   const [cycleDialogOpen, setCycleDialogOpen] = useState(false);
@@ -281,12 +318,14 @@ export const MenstrualModule: React.FC<MenstrualModuleProps> = ({
           </div>
 
           <div className="md:col-span-5 flex justify-center md:justify-end">
-            <div className="relative w-full max-w-[290px] aspect-[4/3] overflow-hidden rounded-[1.75rem] border border-white bg-[#FFF9F6] shadow-md">
-              <img
-                src="/src/assets/images/illust_menstrual_cycle_1798477709419.jpg"
-                alt="Editorial botanical floral wreath representing menstrual cycle phases"
-                referrerPolicy="no-referrer"
-                className="h-full w-full object-cover"
+            <div className="rounded-[2rem] border border-white bg-white/80 backdrop-blur-xs shadow-md p-4">
+              <CyclePhaseWheel
+                currentCycleDay={prediction.currentCycleDay}
+                averageCycleLength={prediction.averageCycleLength}
+                averagePeriodLength={prediction.averagePeriodLength}
+                lutealPhaseLength={data.user.lutealPhaseLength}
+                activePhaseKey={selectedPhaseKey}
+                onSelectPhase={setSelectedPhaseKey}
               />
             </div>
           </div>
@@ -374,6 +413,34 @@ export const MenstrualModule: React.FC<MenstrualModuleProps> = ({
         </Card>
       </div>
 
+      {/* Illustrated Cycle Phases Overview */}
+      <Card className="space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold text-[#D94B70]">Your cycle rhythm</p>
+            <h2 className="font-display text-2xl font-medium text-[#35252B] mt-0.5">
+              Four phases of a typical cycle
+            </h2>
+            <p className="text-xs text-[#88747D] mt-0.5">
+              Select a phase to highlight it on your wheel and read gentle care cues.
+            </p>
+          </div>
+          <div className="w-28 h-20 rounded-2xl overflow-hidden border border-[#F2DFE6] bg-[#FFF9F6] shrink-0 hidden sm:block">
+            <WellnessImage
+              src="/src/assets/images/illust_menstrual_cycle_1798477709419.jpg"
+              alt="Editorial botanical wreath representing menstrual phases"
+              fallbackTone="rose"
+            />
+          </div>
+        </div>
+        <CyclePhaseCards
+          phases={cyclePhases}
+          currentPhaseKey={currentPhaseKey}
+          selectedPhaseKey={selectedPhaseKey}
+          onSelectPhase={setSelectedPhaseKey}
+        />
+      </Card>
+
       {/* Main Split: Daily Check-In + Trend/History */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <Card id="daily-checkin" className="lg:col-span-7">
@@ -429,13 +496,16 @@ export const MenstrualModule: React.FC<MenstrualModuleProps> = ({
                       key={s}
                       type="button"
                       onClick={() => toggleItem(symptoms, s, setSymptoms)}
-                      className={`min-h-[38px] px-3.5 rounded-2xl text-xs font-medium border transition-all cursor-pointer whitespace-nowrap ${
+                      className={`inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-2xl text-xs font-medium border transition-all cursor-pointer whitespace-nowrap ${
                         active
                           ? 'border-[#D94B70] bg-[#D94B70] text-white shadow-xs'
                           : 'border-[#F2DFE6] bg-[#FFF9F6] text-[#6D5A63] hover:bg-[#FCE4EB]/70 hover:border-[#EFC1D0]'
                       }`}
                     >
-                      {s}
+                      <span className={active ? 'text-white' : 'text-[#D94B70]'}>
+                        {getSymptomIcon(s)}
+                      </span>
+                      <span>{s}</span>
                     </button>
                   );
                 })}
@@ -452,13 +522,16 @@ export const MenstrualModule: React.FC<MenstrualModuleProps> = ({
                       key={m}
                       type="button"
                       onClick={() => toggleItem(moods, m, setMoods)}
-                      className={`min-h-[38px] px-3.5 rounded-2xl text-xs font-medium border transition-all cursor-pointer whitespace-nowrap ${
+                      className={`inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-2xl text-xs font-medium border transition-all cursor-pointer whitespace-nowrap ${
                         active
                           ? 'border-[#7A5FA6] bg-[#EAE3F8] text-[#4C366E] shadow-xs'
                           : 'border-[#EFE9F7] bg-[#FAF8FE] text-[#6D5A63] hover:bg-[#EAE3F8]/70'
                       }`}
                     >
-                      {m}
+                      <span className={active ? 'text-[#5E4686]' : 'text-[#7A5FA6]'}>
+                        {getMoodIcon(m)}
+                      </span>
+                      <span>{m}</span>
                     </button>
                   );
                 })}
@@ -627,7 +700,7 @@ export const MenstrualModule: React.FC<MenstrualModuleProps> = ({
               </div>
             ) : (
               <EmptyState
-                icon={<CalendarDays className="w-5 h-5" />}
+                spotKind="trend"
                 title="Building your trend"
                 description="Log at least three period start dates to reveal your cycle rhythm chart."
               />
@@ -643,11 +716,9 @@ export const MenstrualModule: React.FC<MenstrualModuleProps> = ({
             </div>
             {data.cycles.length === 0 ? (
               <EmptyState
-                icon={<Droplets className="w-5 h-5" />}
+                spotKind="cycles"
                 title="No periods logged yet"
                 description="Start by recording the first day of your most recent period."
-                illustrationSrc="/src/assets/images/illust_menstrual_cycle_1798477709419.jpg"
-                illustrationAlt="Botanical menstrual cycle illustration"
                 action={
                   <Button variant="primary" size="sm" onClick={openNewCycle}>
                     Log first period

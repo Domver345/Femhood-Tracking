@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { ArrowRight, Baby, CalendarHeart, Droplets, HeartHandshake, Lock, ShieldCheck } from 'lucide-react';
 import { Button, TintedIconBox } from './ui/primitives.tsx';
+import { LandingProductPreviews } from './visuals/LandingProductPreviews.tsx';
+import { WellnessImage } from './visuals/WellnessImage.tsx';
 
 interface LandingAuthProps {
   onSignIn: () => Promise<void>;
@@ -80,6 +82,9 @@ export const LandingAuth: React.FC<LandingAuthProps> = ({ onSignIn, authError })
             Women&apos;s Health Companion
           </a>
           <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-[#88747D]">
+            <a href="#preview" className="hover:text-[#B83257] transition-colors whitespace-nowrap shrink-0">
+              Preview
+            </a>
             <a href="#modules" className="hover:text-[#B83257] transition-colors whitespace-nowrap shrink-0">
               Care Modules
             </a>
@@ -88,9 +93,6 @@ export const LandingAuth: React.FC<LandingAuthProps> = ({ onSignIn, authError })
             </a>
             <a href="#privacy" className="hover:text-[#B83257] transition-colors whitespace-nowrap shrink-0">
               Privacy
-            </a>
-            <a href="#responsibility" className="hover:text-[#B83257] transition-colors whitespace-nowrap shrink-0">
-              Clinical Care
             </a>
           </nav>
           <Button
@@ -158,18 +160,32 @@ export const LandingAuth: React.FC<LandingAuthProps> = ({ onSignIn, authError })
             </div>
 
             <div className="lg:col-span-6">
-              <div className="relative h-full min-h-[290px] sm:min-h-[410px] overflow-hidden rounded-[2rem] border border-[#F2DFE6] bg-gradient-to-br from-[#FFF1F4] via-[#FFF9F6] to-[#EAE3F8]/70 shadow-wellness p-2.5 sm:p-3">
+              <div className="relative h-full min-h-[300px] sm:min-h-[420px] overflow-hidden rounded-[2rem] border border-[#F2DFE6] bg-gradient-to-br from-[#FFF1F4] via-[#FFF9F6] to-[#EAE3F8]/70 shadow-wellness p-2.5 sm:p-3">
                 <div className="h-full w-full overflow-hidden rounded-[1.5rem] bg-[#FFF9F6]">
-                  <img
+                  <WellnessImage
                     src="/src/assets/images/illust_hero_wellness_1798477709798.jpg"
                     alt="Editorial botanical gouache illustration of a woman surrounded by blush peonies, sage eucalyptus, crescent moon, and rose silk ribbons"
-                    referrerPolicy="no-referrer"
-                    className="h-full w-full object-cover"
+                    fallbackTone="rose"
+                    fallbackLabel="Women's Health Companion"
                   />
                 </div>
               </div>
             </div>
           </div>
+        </section>
+
+        {/* Interactive Miniature App Previews */}
+        <section id="preview" className="mx-auto max-w-6xl px-5 sm:px-8 pb-16 lg:pb-24">
+          <div className="max-w-2xl mb-8">
+            <p className="text-xs font-semibold text-[#D94B70] mb-2">Inside the companion</p>
+            <h2 className="font-display text-3xl sm:text-4xl font-medium text-[#35252B] tracking-tight">
+              Visual clarity for every phase of your journey.
+            </h2>
+            <p className="mt-3 text-sm sm:text-base text-[#88747D] leading-relaxed">
+              Explore live sample previews of the cycle phase wheel, weekly botanical pregnancy guide, and fourth-trimester wellness rings.
+            </p>
+          </div>
+          <LandingProductPreviews />
         </section>
 
         {/* Three Connected Care Chapters */}
@@ -193,11 +209,10 @@ export const LandingAuth: React.FC<LandingAuthProps> = ({ onSignIn, authError })
                   className={`flex flex-col rounded-[2rem] border border-[#F2DFE6] p-5 shadow-wellness shadow-wellness-hover ${card.surface}`}
                 >
                   <div className="aspect-[4/3] overflow-hidden rounded-2xl border border-[#F3E2E8] bg-[#FFF9F6]">
-                    <img
+                    <WellnessImage
                       src={card.image}
                       alt={card.alt}
-                      referrerPolicy="no-referrer"
-                      className="h-full w-full object-cover"
+                      fallbackTone={card.iconTone}
                     />
                   </div>
                   <div className="mt-5 flex items-center gap-3">
@@ -242,11 +257,10 @@ export const LandingAuth: React.FC<LandingAuthProps> = ({ onSignIn, authError })
                 </div>
               </div>
               <div className="lg:col-span-6 min-h-[260px] lg:min-h-[360px]">
-                <img
+                <WellnessImage
                   src="/src/assets/images/illust_journal_botanical_1798477711662.jpg"
                   alt="Editorial illustration of an open wellness journal with rose ribbon, herbal tea, lavender, and sage leaves"
-                  referrerPolicy="no-referrer"
-                  className="h-full w-full object-cover"
+                  fallbackTone="cream"
                 />
               </div>
             </div>

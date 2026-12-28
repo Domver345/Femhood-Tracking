@@ -22,6 +22,7 @@ import {
   Button,
   Card,
   Dialog,
+  EmptyState,
   FieldLabel,
   Input,
   MedicalNote,
@@ -29,6 +30,12 @@ import {
   Textarea,
   TintedIconBox,
 } from '../ui/primitives.tsx';
+import {
+  PostpartumRecoveryTimeline,
+  PostpartumWellnessRings,
+} from '../visuals/PostpartumVisuals.tsx';
+import { getSymptomIcon } from '../visuals/MenstrualVisuals.tsx';
+import { WellnessImage } from '../visuals/WellnessImage.tsx';
 
 interface PostpartumModuleProps {
   data: BootstrapPayload;
@@ -165,6 +172,24 @@ export const PostpartumModule: React.FC<PostpartumModuleProps> = ({
       }));
   }, [activeProfile, data.postpartumRecoveryLogs]);
 
+  const wellnessAverages = useMemo(() => {
+    if (!activeProfile) return { avgSleep: null, avgMood: null, avgComfort: null };
+    const recent = [...data.postpartumRecoveryLogs]
+      .filter((r) => r.postpartumId === activeProfile.id)
+      .sort((a, b) => b.logDate.localeCompare(a.logDate))
+      .slice(0, 7);
+    const sleepVals = recent.map((r) => r.sleepHours).filter((v): v is number => v !== null && v !== undefined);
+    const moodVals = recent.map((r) => r.moodRating).filter((v): v is number => v !== null && v !== undefined);
+    const painVals = recent.map((r) => r.painLevel).filter((v): v is number => v !== null && v !== undefined);
+    return {
+      avgSleep: sleepVals.length ? sleepVals.reduce((a, b) => a + b, 0) / sleepVals.length : null,
+      avgMood: moodVals.length ? moodVals.reduce((a, b) => a + b, 0) / moodVals.length : null,
+      avgComfort: painVals.length
+        ? Math.max(0, Math.min(100, ((10 - painVals.reduce((a, b) => a + b, 0) / painVals.length) / 10) * 100))
+        : null,
+    };
+  }, [activeProfile, data.postpartumRecoveryLogs]);
+
   if (!activeProfile || !summary) {
     return (
       <div className="space-y-7">
@@ -188,11 +213,10 @@ export const PostpartumModule: React.FC<PostpartumModuleProps> = ({
             </div>
             <div className="md:col-span-5 flex justify-center md:justify-end">
               <div className="w-full max-w-[280px] aspect-[4/3] overflow-hidden rounded-[1.75rem] border border-white bg-[#FFF9F6] shadow-md">
-                <img
+                <WellnessImage
                   src="/src/assets/images/illust_postpartum_embrace_1798477711964.jpg"
                   alt="Editorial illustration of a mother holding her sleeping newborn framed by sage eucalyptus and blush blooms"
-                  referrerPolicy="no-referrer"
-                  className="h-full w-full object-cover"
+                  fallbackTone="sage"
                 />
               </div>
             </div>
@@ -309,16 +333,37 @@ export const PostpartumModule: React.FC<PostpartumModuleProps> = ({
           </div>
           <div className="md:col-span-5 flex justify-center md:justify-end">
             <div className="w-full max-w-[290px] aspect-[4/3] overflow-hidden rounded-[1.75rem] border border-white bg-[#FFF9F6] shadow-md">
-              <img
+              <WellnessImage
                 src="/src/assets/images/illust_postpartum_embrace_1798477711964.jpg"
                 alt="Editorial illustration of mother cradling newborn baby surrounded by sage eucalyptus"
-                referrerPolicy="no-referrer"
-                className="h-full w-full object-cover"
+                fallbackTone="sage"
               />
             </div>
           </div>
         </div>
       </section>
+
+      {/* Gentle Wellness Progress Rings */}
+      <PostpartumWellnessRings
+        avgSleep={wellnessAverages.avgSleep}
+        avgMood={wellnessAverages.avgMood}
+        avgComfort={wellnessAverages.avgComfort}
+        todayFeedCount={todayFeeds.length}
+      />
+
+      {/* Fourth-Trimester Visual Recovery Timeline */}
+      <Card className="space-y-4">
+        <div>
+          <p className="text-xs font-semibold text-[#396142]">Fourth-trimester journey</p>
+          <h2 className="font-display text-2xl font-medium text-[#35252B] mt-0.5">
+            Recovery timeline
+          </h2>
+          <p className="text-xs text-[#7D8A80] mt-0.5">
+            Healing unfolds gently in chapters—every pace is valid.
+          </p>
+        </div>
+        <PostpartumRecoveryTimeline daysPostpartum={summary.daysPostpartum} />
+      </Card>
 
       {/* Main Split */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -438,13 +483,16 @@ export const PostpartumModule: React.FC<PostpartumModuleProps> = ({
                           prev.includes(sym) ? prev.filter((x) => x !== sym) : [...prev, sym],
                         )
                       }
-                      className={`min-h-[38px] px-3.5 rounded-2xl text-xs font-medium border transition-all cursor-pointer whitespace-nowrap ${
+                      className={`inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-2xl text-xs font-medium border transition-all cursor-pointer whitespace-nowrap ${
                         active
                           ? 'border-[#4E7A58] bg-[#DDEBDD] text-[#2B4E33] shadow-xs'
                           : 'border-[#E6EFE6] bg-[#F8FBF8] text-[#56665A] hover:bg-[#DDEBDD]/60'
                       }`}
                     >
-                      {sym}
+                      <span className={active ? 'text-[#2B4E33]' : 'text-[#4E7A58]'}>
+                        {getSymptomIcon(sym)}
+                      </span>
+                      <span>{sym}</span>
                     </button>
                   );
                 })}
@@ -599,19 +647,19 @@ export const PostpartumModule: React.FC<PostpartumModuleProps> = ({
             )}
           </Card>
 
-          {chartData.length >= 2 && (
-            <Card>
-              <div className="flex items-center gap-3 mb-3">
-                <TintedIconBox tone="sage" className="h-9 w-9 rounded-xl">
-                  <Moon className="w-4 h-4" />
-                </TintedIconBox>
-                <div>
-                  <h3 className="font-display text-xl font-medium text-[#35252B]">
-                    Mood &amp; sleep trends
-                  </h3>
-                  <p className="text-xs text-[#88747D]">Recent nights and mood ratings (1–5).</p>
-                </div>
+          <Card>
+            <div className="flex items-center gap-3 mb-3">
+              <TintedIconBox tone="sage" className="h-9 w-9 rounded-xl">
+                <Moon className="w-4 h-4" />
+              </TintedIconBox>
+              <div>
+                <h3 className="font-display text-xl font-medium text-[#35252B]">
+                  Mood &amp; sleep trends
+                </h3>
+                <p className="text-xs text-[#88747D]">Recent nights and mood ratings (1–5).</p>
               </div>
+            </div>
+            {chartData.length >= 2 ? (
               <div className="h-48 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={chartData} margin={{ top: 8, right: 8, left: -24, bottom: 0 }}>
@@ -646,8 +694,14 @@ export const PostpartumModule: React.FC<PostpartumModuleProps> = ({
                   </LineChart>
                 </ResponsiveContainer>
               </div>
-            </Card>
-          )}
+            ) : (
+              <EmptyState
+                spotKind="trend"
+                title="Building your rest & mood chart"
+                description="Save two or more recovery check-ins to visualize sleep and emotional trends."
+              />
+            )}
+          </Card>
         </div>
       </div>
 

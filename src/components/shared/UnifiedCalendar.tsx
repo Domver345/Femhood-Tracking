@@ -18,6 +18,7 @@ import {
 } from '../../lib/health-calculations.ts';
 import type { BootstrapPayload } from '../../lib/types.ts';
 import { Button, Card, MedicalNote, TintedIconBox } from '../ui/primitives.tsx';
+import { EmptyStateSpot } from '../visuals/EmptyStateSpots.tsx';
 
 interface UnifiedCalendarProps {
   data: BootstrapPayload;
@@ -370,9 +371,13 @@ export const UnifiedCalendar: React.FC<UnifiedCalendarProps> = ({ data, onJumpTo
               selectedDetails.dayMilestones.length === 0 &&
               selectedDetails.dayFeeds.length === 0 &&
               !selectedDetails.markers.isLoggedPeriod && (
-                <p className="text-xs text-[#88747D] py-3">
-                  A quiet day — no personal records logged on this date yet.
-                </p>
+                <div className="flex flex-col items-center text-center py-4 px-2 rounded-2xl bg-[#FFF9F6] border border-[#F4E3E9]">
+                  <EmptyStateSpot kind="calendar" className="h-20 w-28" />
+                  <p className="text-xs font-medium text-[#35252B] mt-1">A quiet day</p>
+                  <p className="text-[11px] text-[#88747D] mt-0.5 max-w-[220px]">
+                    No personal records logged on this date yet.
+                  </p>
+                </div>
               )}
           </div>
 
