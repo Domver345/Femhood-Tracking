@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { format, subDays } from 'date-fns';
-import { Baby, Check, Pause, Play, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { Baby, Check, Flower2, Heart, Pause, Play, Plus, RotateCcw, Sparkles, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { getWeeklyGuide, PREGNANCY_WEEKLY_GUIDES } from '../../lib/education-content.ts';
 import {
@@ -20,6 +20,7 @@ import {
   MedicalNote,
   Select,
   Textarea,
+  TintedIconBox,
 } from '../ui/primitives.tsx';
 
 interface PregnancyModuleProps {
@@ -173,28 +174,38 @@ export const PregnancyModule: React.FC<PregnancyModuleProps> = ({
 
   if (!activePregnancy || !summary) {
     return (
-      <div className="space-y-6">
-        <div>
-          <p className="text-xs text-[#6D5B8A] mb-1">Pregnancy tracker</p>
-          <h1 className="font-display text-3xl font-medium text-[#262321] tracking-tight">
-            Pregnancy care workspace
-          </h1>
-          <p className="mt-1.5 text-sm text-[#68625C]">
-            Start a pregnancy profile whenever you are ready. All cycle records stay safely preserved.
-          </p>
+      <div className="space-y-7">
+        <div className="rounded-[2rem] bg-lavender-hero border border-[#DCD0F0] p-7 sm:p-10 shadow-wellness">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
+            <div className="md:col-span-7 space-y-4">
+              <p className="text-xs font-semibold text-[#5E4686]">Pregnancy companion</p>
+              <h1 className="font-display text-4xl font-medium text-[#35252B] tracking-tight">
+                Nurture every blooming week.
+              </h1>
+              <p className="text-sm sm:text-base text-[#5E4F73] leading-relaxed max-w-lg">
+                Enter your last menstrual period, clinician due date, or estimated conception date
+                to unlock week-by-week fetal guides, milestones, and movement tracking. All cycle
+                records stay safely saved.
+              </p>
+              <div className="pt-1">
+                <Button variant="lavender" onClick={() => setSetupOpen(true)}>
+                  <Plus className="w-4 h-4" />
+                  <span>Start pregnancy tracker</span>
+                </Button>
+              </div>
+            </div>
+            <div className="md:col-span-5 flex justify-center md:justify-end">
+              <div className="w-full max-w-[280px] aspect-[4/3] overflow-hidden rounded-[1.75rem] border border-white bg-[#FFF9F6] shadow-md">
+                <img
+                  src="/src/assets/images/illust_pregnancy_bloom_1798477710133.jpg"
+                  alt="Editorial illustration of an expectant mother framed by lavender and blush petals"
+                  referrerPolicy="no-referrer"
+                  className="h-full w-full object-cover"
+                />
+              </div>
+            </div>
+          </div>
         </div>
-
-        <EmptyState
-          icon={<Baby className="w-5 h-5" />}
-          title="No active pregnancy profile"
-          description="Enter your last menstrual period, clinician-provided due date, or estimated conception date to calculate gestational age and weekly guides."
-          action={
-            <Button variant="lavender" onClick={() => setSetupOpen(true)}>
-              <Plus className="w-4 h-4" />
-              <span>Start pregnancy tracker</span>
-            </Button>
-          }
-        />
 
         <Dialog
           open={setupOpen}
@@ -239,7 +250,7 @@ export const PregnancyModule: React.FC<PregnancyModuleProps> = ({
                 id="preg-nick"
                 value={babyNickname}
                 onChange={(e) => setBabyNickname(e.target.value)}
-                placeholder="e.g., Little Bean"
+                placeholder="e.g., Little Rosebud"
               />
             </div>
             <div className="flex justify-end gap-2 pt-2">
@@ -257,72 +268,98 @@ export const PregnancyModule: React.FC<PregnancyModuleProps> = ({
   }
 
   return (
-    <div className="space-y-8">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div>
-          <p className="text-xs text-[#6D5B8A] mb-1">
-            {summary.trimesterLabel}
-            {activePregnancy.babyNickname ? ` · ${activePregnancy.babyNickname}` : ''}
-          </p>
-          <h1 className="font-display text-3xl font-medium text-[#262321] tracking-tight tabular-nums">
-            Week {summary.weeks}, day {summary.days}
-          </h1>
-          <p className="mt-1.5 text-sm text-[#68625C]">
-            Estimated due date {formatReadableDate(summary.estimatedDueDate, 'MMMM d, yyyy')} ·{' '}
-            {summary.isPastDue
-              ? `${Math.abs(summary.daysRemaining)} days past estimate`
-              : `${summary.daysRemaining} days remaining`}
-          </p>
-        </div>
-        <Button
-          variant="outline"
-          onClick={() => {
-            setDatingMethod(activePregnancy.datingMethod);
-            setDateInput(
-              activePregnancy.datingMethod === 'edd'
-                ? activePregnancy.estimatedDueDate
-                : activePregnancy.lmpDate ?? todayISODate(),
-            );
-            setBabyNickname(activePregnancy.babyNickname ?? '');
-            setPregNotes(activePregnancy.notes ?? '');
-            setSetupOpen(true);
-          }}
-        >
-          Update dating
-        </Button>
-      </div>
+    <div className="space-y-7">
+      {/* Signature Lavender & Blush Pregnancy Hero */}
+      <section className="relative overflow-hidden rounded-[2rem] bg-lavender-hero border border-[#DCD0F0] shadow-wellness p-6 sm:p-8 lg:p-9">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-16 -left-12 h-56 w-56 rounded-full bg-[#FCE4EB]/55 blur-2xl"
+        />
+        <div className="relative grid grid-cols-1 md:grid-cols-12 gap-7 items-center">
+          <div className="md:col-span-7 space-y-4">
+            <p className="text-xs font-semibold tracking-wide text-[#5E4686]">
+              {summary.trimesterLabel}
+              {activePregnancy.babyNickname ? ` · ${activePregnancy.babyNickname}` : ''}
+            </p>
+            <h1 className="font-display text-4xl sm:text-5xl font-medium text-[#35252B] tracking-tight tabular-nums leading-[1.06]">
+              Week {summary.weeks}, day {summary.days}
+            </h1>
+            <p className="text-sm sm:text-base text-[#5E4F73]">
+              Estimated due date{' '}
+              <strong className="font-semibold text-[#35252B]">
+                {formatReadableDate(summary.estimatedDueDate, 'MMMM d, yyyy')}
+              </strong>{' '}
+              ·{' '}
+              {summary.isPastDue
+                ? `${Math.abs(summary.daysRemaining)} days past estimate`
+                : `${summary.daysRemaining} days to go`}
+            </p>
 
-      {/* Progress Bar */}
-      <Card>
-        <div className="flex items-center justify-between text-xs text-[#68625C] mb-2 tabular-nums">
-          <span>LMP {formatReadableDate(summary.lmpDate, 'MMM d, yyyy')}</span>
-          <span>{summary.progressPercent}% of 40 weeks</span>
-          <span>EDD {formatReadableDate(summary.estimatedDueDate, 'MMM d, yyyy')}</span>
+            {/* Elegant Trimester Bar */}
+            <div className="pt-1 max-w-md space-y-1.5">
+              <div className="flex justify-between text-[11px] font-medium text-[#6D5B8A] tabular-nums">
+                <span>{summary.progressPercent}% of 40 weeks</span>
+                <span>Size ~ {weeklyGuide.sizeComparison}</span>
+              </div>
+              <div className="h-3 w-full rounded-full bg-white/85 overflow-hidden border border-[#DCD0F0]">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-[#A48AD0] via-[#7A5FA6] to-[#D94B70] transition-all duration-500"
+                  style={{ width: `${summary.progressPercent}%` }}
+                />
+              </div>
+              <div className="flex justify-between text-[10px] text-[#7D6C94]">
+                <span>1st trim · Wk 1–13</span>
+                <span>2nd trim · Wk 14–27</span>
+                <span>3rd trim · Wk 28–40</span>
+              </div>
+            </div>
+
+            <div className="pt-2">
+              <Button
+                variant="outline"
+                size="sm"
+                className="bg-white/90"
+                onClick={() => {
+                  setDatingMethod(activePregnancy.datingMethod);
+                  setDateInput(
+                    activePregnancy.datingMethod === 'edd'
+                      ? activePregnancy.estimatedDueDate
+                      : activePregnancy.lmpDate ?? todayISODate(),
+                  );
+                  setBabyNickname(activePregnancy.babyNickname ?? '');
+                  setPregNotes(activePregnancy.notes ?? '');
+                  setSetupOpen(true);
+                }}
+              >
+                Update dating
+              </Button>
+            </div>
+          </div>
+
+          <div className="md:col-span-5 flex justify-center md:justify-end">
+            <div className="w-full max-w-[290px] aspect-[4/3] overflow-hidden rounded-[1.75rem] border border-white bg-[#FFF9F6] shadow-md">
+              <img
+                src="/src/assets/images/illust_pregnancy_bloom_1798477710133.jpg"
+                alt="Editorial illustration of an expectant mother cradling her bump surrounded by lavender sprigs"
+                referrerPolicy="no-referrer"
+                className="h-full w-full object-cover"
+              />
+            </div>
+          </div>
         </div>
-        <div className="h-2.5 w-full rounded-full bg-[#F1EEF6] overflow-hidden">
-          <div
-            className="h-full rounded-full bg-[#6D5B8A] transition-all duration-300"
-            style={{ width: `${summary.progressPercent}%` }}
-          />
-        </div>
-        <div className="mt-3 grid grid-cols-3 text-xs text-[#68625C]">
-          <span>1st trimester · Wk 1–13</span>
-          <span className="text-center">2nd trimester · Wk 14–27</span>
-          <span className="text-right">3rd trimester · Wk 28–40</span>
-        </div>
-      </Card>
+      </section>
 
       {/* Main Content Split */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <Card className="lg:col-span-7 space-y-5">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#EFEAE4]">
+        <Card className="lg:col-span-7 space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#F2E9F7]">
             <div>
-              <h2 className="font-display text-xl font-medium text-[#262321]">
-                Week-by-week guide
+              <h2 className="font-display text-2xl font-medium text-[#35252B]">
+                Week-by-week bloom guide
               </h2>
-              <p className="text-xs text-[#68625C] mt-0.5">
-                Approximate size comparison: {weeklyGuide.sizeComparison}
+              <p className="text-xs text-[#88747D] mt-0.5">
+                Approximate size comparison:{' '}
+                <strong className="font-semibold text-[#5E4686]">{weeklyGuide.sizeComparison}</strong>
               </p>
             </div>
             <Select
@@ -339,56 +376,74 @@ export const PregnancyModule: React.FC<PregnancyModuleProps> = ({
             </Select>
           </div>
 
-          <div className="space-y-4 text-sm text-[#49433E] leading-relaxed">
-            <div>
-              <p className="text-xs font-medium text-[#6D5B8A] mb-1">Fetal development</p>
-              <p>{weeklyGuide.babyDevelopment}</p>
+          <div className="grid grid-cols-1 gap-3.5 text-sm leading-relaxed">
+            <div className="rounded-2xl bg-[#F6F2FD] border border-[#E6DCF5] p-4 flex gap-3.5 items-start">
+              <TintedIconBox tone="lavender" className="h-9 w-9 rounded-xl bg-white">
+                <Baby className="w-4 h-4" />
+              </TintedIconBox>
+              <div>
+                <p className="text-xs font-semibold text-[#5E4686] mb-1">Fetal development</p>
+                <p className="text-[#453957]">{weeklyGuide.babyDevelopment}</p>
+              </div>
             </div>
-            <div>
-              <p className="text-xs font-medium text-[#B86F4C] mb-1">Common body changes</p>
-              <p>{weeklyGuide.bodyChanges}</p>
+            <div className="rounded-2xl bg-[#FFF1F4] border border-[#F4D5DF] p-4 flex gap-3.5 items-start">
+              <TintedIconBox tone="rose" className="h-9 w-9 rounded-xl bg-white">
+                <Heart className="w-4 h-4" />
+              </TintedIconBox>
+              <div>
+                <p className="text-xs font-semibold text-[#B83257] mb-1">Common body changes</p>
+                <p className="text-[#5C3F48]">{weeklyGuide.bodyChanges}</p>
+              </div>
             </div>
-            <div>
-              <p className="text-xs font-medium text-[#4E7261] mb-1">Care focus</p>
-              <p>{weeklyGuide.careTips}</p>
+            <div className="rounded-2xl bg-[#F2F8F2] border border-[#D4E4D4] p-4 flex gap-3.5 items-start">
+              <TintedIconBox tone="sage" className="h-9 w-9 rounded-xl bg-white">
+                <Flower2 className="w-4 h-4" />
+              </TintedIconBox>
+              <div>
+                <p className="text-xs font-semibold text-[#396142] mb-1">Care focus</p>
+                <p className="text-[#3C5040]">{weeklyGuide.careTips}</p>
+              </div>
             </div>
           </div>
 
-          <div className="pt-4 border-t border-[#EFEAE4]">
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="font-display text-lg font-medium text-[#262321]">Milestones</h3>
+          <div className="pt-4 border-t border-[#F5E7EC]">
+            <div className="flex items-center justify-between mb-3.5">
+              <h3 className="font-display text-xl font-medium text-[#35252B]">Milestones</h3>
               <Button variant="secondary" size="sm" onClick={() => setMilestoneOpen(true)}>
                 <Plus className="w-3.5 h-3.5" />
                 <span>Add milestone</span>
               </Button>
             </div>
             {milestones.length === 0 ? (
-              <p className="text-xs text-[#7E766E]">
-                Add upcoming scans, anatomy checkups, or personal moments to keep in one place.
+              <p className="text-xs text-[#88747D]">
+                Add upcoming scans, anatomy checkups, or treasured personal moments to keep in one place.
               </p>
             ) : (
-              <div className="divide-y divide-[#EFEAE4]">
+              <div className="space-y-2.5">
                 {milestones.map((m) => (
-                  <div key={m.id} className="flex items-center justify-between gap-3 py-2.5">
+                  <div
+                    key={m.id}
+                    className="flex items-center justify-between gap-3 rounded-2xl border border-[#F2DFE6] bg-[#FFF9F6] px-4 py-3"
+                  >
                     <button
                       type="button"
                       onClick={() => void onToggleMilestone(m.id, !m.completed)}
                       className="flex items-center gap-3 text-left min-w-0 flex-1 cursor-pointer"
                     >
                       <span
-                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${
+                        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border transition-colors ${
                           m.completed
-                            ? 'border-[#4E7261] bg-[#4E7261] text-white'
-                            : 'border-[#CFC7BD] bg-white'
+                            ? 'border-[#396142] bg-[#4E7A58] text-white'
+                            : 'border-[#DCC8D0] bg-white'
                         }`}
                       >
                         {m.completed && <Check className="w-3.5 h-3.5" />}
                       </span>
                       <div className="min-w-0">
-                        <p className={`text-sm ${m.completed ? 'line-through text-[#8C847C]' : 'text-[#262321]'}`}>
+                        <p className={`text-sm font-medium ${m.completed ? 'line-through text-[#A38E97]' : 'text-[#35252B]'}`}>
                           {m.title}
                         </p>
-                        <p className="text-xs text-[#68625C] tabular-nums">
+                        <p className="text-xs text-[#88747D] tabular-nums">
                           {formatReadableDate(m.milestoneDate, 'MMM d, yyyy')}
                         </p>
                       </div>
@@ -397,7 +452,7 @@ export const PregnancyModule: React.FC<PregnancyModuleProps> = ({
                       type="button"
                       aria-label={`Delete ${m.title}`}
                       onClick={() => void onDeleteMilestone(m.id)}
-                      className="p-2 text-[#8C847C] hover:text-[#B43D44] cursor-pointer"
+                      className="p-2 text-[#A8929B] hover:text-[#B83257] cursor-pointer"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -410,19 +465,28 @@ export const PregnancyModule: React.FC<PregnancyModuleProps> = ({
 
         {/* Kick Counter */}
         <Card className="lg:col-span-5 space-y-5">
-          <div>
-            <h2 className="font-display text-xl font-medium text-[#262321]">Fetal movement counter</h2>
-            <p className="text-xs text-[#68625C] mt-0.5 leading-relaxed">
-              Optional personal log for noting kicks or rolls, typically used in the third trimester.
-            </p>
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 className="font-display text-2xl font-medium text-[#35252B]">
+                Fetal movement counter
+              </h2>
+              <p className="text-xs text-[#88747D] mt-0.5 leading-relaxed">
+                Optional personal log for noting kicks or rolls, typically used in the third trimester.
+              </p>
+            </div>
+            <TintedIconBox tone="lavender" className="h-10 w-10 rounded-xl">
+              <Sparkles className="w-4 h-4" />
+            </TintedIconBox>
           </div>
 
-          <div className="rounded-2xl bg-[#FAF8F5] border border-[#E8E1D9] p-5 text-center">
-            <p className="text-xs text-[#68625C] tabular-nums">Elapsed {formatTimer(elapsedSeconds)}</p>
-            <p className="mt-2 font-display text-5xl font-medium text-[#262321] tabular-nums">
+          <div className="rounded-3xl bg-gradient-to-br from-[#F7F3FC] via-[#FFF9F6] to-[#FFF1F4] border border-[#E5DAF3] p-6 text-center">
+            <p className="text-xs font-semibold text-[#6D5B8A] tabular-nums">
+              Elapsed {formatTimer(elapsedSeconds)}
+            </p>
+            <p className="mt-2 font-display text-6xl font-medium text-[#35252B] tabular-nums">
               {kickCount}
             </p>
-            <p className="text-xs text-[#68625C] mt-1">movements logged</p>
+            <p className="text-xs text-[#88747D] mt-1">movements logged</p>
 
             <div className="mt-5 flex flex-wrap justify-center gap-2">
               <Button
@@ -438,8 +502,9 @@ export const PregnancyModule: React.FC<PregnancyModuleProps> = ({
                 +1 Movement
               </Button>
               <Button
-                variant="secondary"
+                variant="outline"
                 size="icon"
+                className="bg-white"
                 aria-label={running ? 'Pause timer' : 'Start timer'}
                 onClick={() => {
                   if (!running && !kickStartedAt) setKickStartedAt(format(new Date(), 'HH:mm'));
@@ -465,20 +530,29 @@ export const PregnancyModule: React.FC<PregnancyModuleProps> = ({
 
             {kickCount > 0 && (
               <div className="mt-4">
-                <Button variant="dark" size="sm" onClick={() => void handleSaveKick()}>
+                <Button variant="primary" size="sm" onClick={() => void handleSaveKick()}>
                   Save session
                 </Button>
               </div>
             )}
           </div>
 
-          {kicks.length > 0 && (
-            <div className="divide-y divide-[#EFEAE4]">
+          {kicks.length === 0 ? (
+            <EmptyState
+              icon={<Sparkles className="w-5 h-5" />}
+              title="No sessions recorded yet"
+              description="Tap +1 Movement during quiet rest to begin a timed session."
+            />
+          ) : (
+            <div className="space-y-2">
               {kicks.slice(0, 5).map((s) => (
-                <div key={s.id} className="flex items-center justify-between py-2.5 text-sm">
+                <div
+                  key={s.id}
+                  className="flex items-center justify-between rounded-2xl border border-[#EFE6F7] bg-[#FAF8FE] px-4 py-2.5 text-sm"
+                >
                   <div className="tabular-nums">
-                    <span className="font-medium text-[#262321]">{s.kickCount} movements</span>
-                    <span className="text-xs text-[#68625C] ml-2">
+                    <span className="font-semibold text-[#35252B]">{s.kickCount} movements</span>
+                    <span className="text-xs text-[#88747D] ml-2">
                       {formatReadableDate(s.sessionDate, 'MMM d')} · {s.startTime} · {s.durationMinutes} min
                     </span>
                   </div>
@@ -486,7 +560,7 @@ export const PregnancyModule: React.FC<PregnancyModuleProps> = ({
                     type="button"
                     aria-label="Delete session"
                     onClick={() => void onDeleteKickSession(s.id)}
-                    className="p-1.5 text-[#8C847C] hover:text-[#B43D44] cursor-pointer"
+                    className="p-1.5 text-[#A8929B] hover:text-[#B83257] cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -503,7 +577,6 @@ export const PregnancyModule: React.FC<PregnancyModuleProps> = ({
         movement, bleeding, fever, severe headache, vision changes, or sudden swelling.
       </MedicalNote>
 
-      {/* Update Dating Dialog */}
       <Dialog
         open={setupOpen}
         onClose={() => setSetupOpen(false)}
@@ -564,7 +637,6 @@ export const PregnancyModule: React.FC<PregnancyModuleProps> = ({
         </form>
       </Dialog>
 
-      {/* Add Milestone Dialog */}
       <Dialog
         open={milestoneOpen}
         onClose={() => setMilestoneOpen(false)}

@@ -31,6 +31,13 @@ interface JournalViewProps {
   onDeleteEntry: (id: number) => Promise<void>;
 }
 
+const MODULE_ACCENTS: Record<string, string> = {
+  menstrual: 'text-[#B83257]',
+  pregnancy: 'text-[#5E4686]',
+  postpartum: 'text-[#396142]',
+  general: 'text-[#88747D]',
+};
+
 export const JournalView: React.FC<JournalViewProps> = ({ data, onSaveEntry, onDeleteEntry }) => {
   const [search, setSearch] = useState('');
   const [moduleFilter, setModuleFilter] = useState('all');
@@ -81,43 +88,58 @@ export const JournalView: React.FC<JournalViewProps> = ({ data, onSaveEntry, onD
   };
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div>
-          <p className="text-xs text-[#68625C] mb-1">Private reflections · Cross-module history</p>
-          <h1 className="font-display text-3xl font-medium text-[#262321] tracking-tight">
-            Health journal
-          </h1>
-          <p className="mt-1 text-sm text-[#68625C]">
-            Keep questions for your clinician, personal observations, and reflections in one searchable place.
-          </p>
+    <div className="space-y-7">
+      {/* Illustrated Journal Banner */}
+      <section className="overflow-hidden rounded-[2rem] border border-[#F2DFE6] bg-gradient-to-br from-[#FFF1F4] via-[#FFF9F6] to-[#EAE3F8]/60 shadow-wellness">
+        <div className="grid grid-cols-1 md:grid-cols-12 items-stretch">
+          <div className="md:col-span-7 p-6 sm:p-8 flex flex-col justify-center">
+            <p className="text-xs font-semibold text-[#D94B70] mb-1">
+              Private reflections · Cross-module history
+            </p>
+            <h1 className="font-display text-3xl sm:text-4xl font-medium text-[#35252B] tracking-tight">
+              Health journal
+            </h1>
+            <p className="mt-2 text-sm text-[#6D5A63] max-w-lg leading-relaxed">
+              Capture feelings, symptoms, and questions for your clinician in one calm, searchable space.
+            </p>
+            <div className="mt-5">
+              <Button variant="primary" onClick={openNew}>
+                <Plus className="w-4 h-4" />
+                <span>New entry</span>
+              </Button>
+            </div>
+          </div>
+          <div className="md:col-span-5 min-h-[180px] max-h-[250px] md:max-h-none">
+            <img
+              src="/src/assets/images/illust_journal_botanical_1798477711662.jpg"
+              alt="Illustration of an open cream journal with a rose silk ribbon, herbal tea, and lavender"
+              referrerPolicy="no-referrer"
+              className="h-full w-full object-cover"
+            />
+          </div>
         </div>
-        <Button variant="primary" onClick={openNew}>
-          <Plus className="w-4 h-4" />
-          <span>New entry</span>
-        </Button>
-      </div>
+      </section>
 
       <div className="flex flex-col sm:flex-row gap-3">
         <div className="relative flex-1">
-          <Search className="w-4 h-4 text-[#8C847C] absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[#A8929B] absolute left-4 top-1/2 -translate-y-1/2" />
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search journal titles, notes, or tags..."
-            className="pl-10"
+            placeholder="Search journal titles, reflections, or tags..."
+            className="pl-11"
           />
         </div>
-        <div className="flex items-center gap-1 p-1 bg-[#F3EFEA] rounded-xl border border-[#E8E1D9] overflow-x-auto">
+        <div className="flex items-center gap-1 p-1.5 bg-white rounded-2xl border border-[#F2DFE6] shadow-xs overflow-x-auto">
           {['all', 'menstrual', 'pregnancy', 'postpartum', 'general'].map((m) => (
             <button
               key={m}
               type="button"
               onClick={() => setModuleFilter(m)}
-              className={`px-3 py-1.5 text-xs font-medium rounded-lg capitalize transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`px-3.5 py-2 text-xs font-semibold rounded-xl capitalize transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                 moduleFilter === m
-                  ? 'bg-white text-[#262321] shadow-xs'
-                  : 'text-[#68625C] hover:text-[#262321]'
+                  ? 'bg-gradient-to-r from-[#D94B70] to-[#B83257] text-white shadow-xs'
+                  : 'text-[#88747D] hover:text-[#35252B] hover:bg-[#FFF1F4]'
               }`}
             >
               {m}
@@ -129,8 +151,10 @@ export const JournalView: React.FC<JournalViewProps> = ({ data, onSaveEntry, onD
       {filtered.length === 0 ? (
         <EmptyState
           icon={<BookOpen className="w-5 h-5" />}
-          title="No journal entries found"
+          title="No journal entries yet"
           description="Write down symptoms, emotional reflections, or questions to bring to your next appointment."
+          illustrationSrc="/src/assets/images/illust_journal_botanical_1798477711662.jpg"
+          illustrationAlt="Open wellness journal with botanical stems"
           action={
             <Button variant="primary" size="sm" onClick={openNew}>
               Write first entry
@@ -140,18 +164,22 @@ export const JournalView: React.FC<JournalViewProps> = ({ data, onSaveEntry, onD
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           {filtered.map((entry) => (
-            <Card key={entry.id} className="flex flex-col justify-between gap-4">
+            <Card key={entry.id} interactive className="flex flex-col justify-between gap-4">
               <div>
                 <div className="flex items-start justify-between gap-3">
-                  <p className="text-xs text-[#68625C] capitalize tabular-nums">
-                    {formatReadableDate(entry.entryDate, 'MMM d, yyyy')} · {entry.module}
+                  <p className="text-xs font-medium text-[#88747D] capitalize tabular-nums">
+                    <span>{formatReadableDate(entry.entryDate, 'MMM d, yyyy')}</span>
+                    <span className="mx-1.5">·</span>
+                    <span className={MODULE_ACCENTS[entry.module] ?? 'text-[#88747D]'}>
+                      {entry.module}
+                    </span>
                     {entry.mood ? ` · ${entry.mood}` : ''}
                   </p>
                   <button
                     type="button"
                     aria-label="Delete entry"
                     onClick={() => void onDeleteEntry(entry.id).then(() => toast.success('Entry deleted.'))}
-                    className="p-1 text-[#8C847C] hover:text-[#B43D44] cursor-pointer"
+                    className="p-1.5 rounded-xl text-[#A8929B] hover:text-[#B83257] hover:bg-[#FFF1F4] cursor-pointer transition-colors"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -159,18 +187,20 @@ export const JournalView: React.FC<JournalViewProps> = ({ data, onSaveEntry, onD
                 <button
                   type="button"
                   onClick={() => openEdit(entry)}
-                  className="mt-2 text-left block w-full cursor-pointer group"
+                  className="mt-2.5 text-left block w-full cursor-pointer group"
                 >
-                  <h2 className="font-display text-xl font-medium text-[#262321] group-hover:text-[#A85862] transition-colors">
+                  <h2 className="font-display text-2xl font-medium text-[#35252B] group-hover:text-[#B83257] transition-colors">
                     {entry.title}
                   </h2>
-                  <p className="mt-2 text-sm text-[#5A544E] leading-relaxed whitespace-pre-line line-clamp-4">
+                  <p className="mt-2 text-sm text-[#6D5A63] leading-relaxed whitespace-pre-line line-clamp-4">
                     {entry.content}
                   </p>
                 </button>
               </div>
               {entry.tags.length > 0 && (
-                <p className="text-xs text-[#8C847C]">{entry.tags.join(' · ')}</p>
+                <p className="text-xs font-medium text-[#B08A98] pt-2 border-t border-[#F6E8ED]">
+                  {entry.tags.join(' · ')}
+                </p>
               )}
             </Card>
           ))}
@@ -258,7 +288,7 @@ export const JournalView: React.FC<JournalViewProps> = ({ data, onSaveEntry, onD
             <Textarea
               id="j-content"
               required
-              className="min-h-[140px]"
+              className="min-h-[150px]"
               value={content}
               onChange={(e) => setContent(e.target.value)}
               placeholder="Write freely..."

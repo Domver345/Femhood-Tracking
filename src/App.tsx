@@ -111,7 +111,7 @@ export default function App() {
     });
     setData(updated);
     setActiveRoute(updated.user.activeModule);
-    toast.success('Welcome to Women\'s Health Companion.');
+    toast.success("Welcome to Women's Health Companion.");
   };
 
   const handleSwitchModule = async (mod: HealthModule) => {
@@ -151,8 +151,11 @@ export default function App() {
 
   if (!authReady) {
     return (
-      <div className="min-h-screen bg-[#FAF8F5] flex items-center justify-center">
-        <p className="text-sm text-[#68625C]">Loading Women&apos;s Health Companion...</p>
+      <div className="min-h-screen bg-wellness-canvas flex items-center justify-center">
+        <div className="text-center space-y-3">
+          <img src="/icon.svg" alt="" className="w-12 h-12 mx-auto rounded-2xl shadow-sm" />
+          <p className="text-sm text-[#88747D]">Preparing your wellness space...</p>
+        </div>
       </div>
     );
   }
@@ -168,11 +171,11 @@ export default function App() {
 
   if (loadingData && !data) {
     return (
-      <div className="min-h-screen bg-[#FAF8F5] flex items-center justify-center p-6">
+      <div className="min-h-screen bg-wellness-canvas flex items-center justify-center p-6">
         <div className="w-full max-w-md space-y-4">
-          <div className="h-7 w-48 rounded-lg bg-[#EAE3DB] animate-pulse" />
-          <div className="h-28 w-full rounded-2xl bg-[#EFEAE4] animate-pulse" />
-          <div className="h-44 w-full rounded-2xl bg-[#EFEAE4] animate-pulse" />
+          <div className="h-8 w-56 rounded-2xl bg-[#FCE4EB] animate-pulse" />
+          <div className="h-36 w-full rounded-3xl bg-[#FFF1F4] border border-[#F2DFE6] animate-pulse" />
+          <div className="h-44 w-full rounded-3xl bg-white border border-[#F2DFE6] animate-pulse" />
         </div>
       </div>
     );
@@ -180,22 +183,22 @@ export default function App() {
 
   if (dataError && !data) {
     return (
-      <div className="min-h-screen bg-[#FAF8F5] flex items-center justify-center p-6">
-        <div className="max-w-md w-full rounded-2xl bg-white border border-[#E8E1D9] p-6 space-y-4 text-center">
-          <h1 className="font-display text-2xl font-medium text-[#262321]">Unable to load records</h1>
-          <p className="text-sm text-[#68625C]">{dataError}</p>
+      <div className="min-h-screen bg-wellness-canvas flex items-center justify-center p-6">
+        <div className="max-w-md w-full rounded-3xl bg-white border border-[#F2DFE6] shadow-wellness p-7 space-y-4 text-center">
+          <h1 className="font-display text-2xl font-medium text-[#35252B]">Unable to load records</h1>
+          <p className="text-sm text-[#88747D]">{dataError}</p>
           <div className="flex justify-center gap-3">
             <button
               type="button"
               onClick={() => void refreshData(true)}
-              className="rounded-xl bg-[#A85862] px-4 py-2 text-sm font-medium text-white cursor-pointer"
+              className="rounded-2xl bg-gradient-to-r from-[#D94B70] to-[#B83257] px-5 py-2.5 text-sm font-semibold text-white cursor-pointer"
             >
               Try again
             </button>
             <button
               type="button"
               onClick={() => void handleSignOut()}
-              className="rounded-xl border border-[#E8E1D9] px-4 py-2 text-sm font-medium text-[#262321] cursor-pointer"
+              className="rounded-2xl border border-[#F2DFE6] bg-[#FFF9F6] px-5 py-2.5 text-sm font-semibold text-[#35252B] cursor-pointer"
             >
               Sign out
             </button>
@@ -220,24 +223,33 @@ export default function App() {
     );
   }
 
-  const moduleItems: Array<{ id: HealthModule; label: string; icon: React.ReactNode; activeClass: string }> = [
+  const moduleItems: Array<{
+    id: HealthModule;
+    label: string;
+    icon: React.ReactNode;
+    activeClass: string;
+    dotColor: string;
+  }> = [
     {
       id: 'menstrual',
       label: 'Menstrual',
       icon: <Droplets className="w-4 h-4 shrink-0" />,
-      activeClass: 'bg-[#F7ECEE] text-[#7D363F]',
+      activeClass: 'bg-gradient-to-r from-[#FFF1F4] to-[#FCE4EB] text-[#B83257] shadow-xs border border-[#F3CBD7]',
+      dotColor: 'bg-[#D94B70]',
     },
     {
       id: 'pregnancy',
       label: 'Pregnancy',
       icon: <Baby className="w-4 h-4 shrink-0" />,
-      activeClass: 'bg-[#F1EEF6] text-[#4C3D63]',
+      activeClass: 'bg-gradient-to-r from-[#F6F2FD] to-[#EAE3F8] text-[#5E4686] shadow-xs border border-[#DCD0F0]',
+      dotColor: 'bg-[#7A5FA6]',
     },
     {
       id: 'postpartum',
       label: 'Postpartum',
       icon: <HeartHandshake className="w-4 h-4 shrink-0" />,
-      activeClass: 'bg-[#EBF2EE] text-[#2F4D3F]',
+      activeClass: 'bg-gradient-to-r from-[#F2F8F2] to-[#DDEBDD] text-[#396142] shadow-xs border border-[#CCE0CC]',
+      dotColor: 'bg-[#4E7A58]',
     },
   ];
 
@@ -268,20 +280,32 @@ export default function App() {
     { id: 'settings', label: 'More', icon: <Settings className="w-5 h-5" /> },
   ];
 
+  const initials = (data.user.displayName || data.user.email || 'W')
+    .trim()
+    .charAt(0)
+    .toUpperCase();
+
   return (
-    <div className="min-h-screen bg-[#FAF8F5] text-[#262321] flex">
+    <div className="min-h-screen bg-wellness-canvas text-[#35252B] flex">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:shrink-0 border-r border-[#E8E1D9] bg-white sticky top-0 h-screen">
-        <div className="px-6 py-5 border-b border-[#EFEAE4]">
-          <p className="font-display text-lg font-medium tracking-tight text-[#262321] leading-snug">
+      <aside className="hidden lg:flex lg:flex-col lg:w-68 lg:shrink-0 border-r border-[#F2DFE6] bg-white/90 backdrop-blur-md sticky top-0 h-screen shadow-[4px_0_24px_-18px_rgba(184,50,87,0.18)]">
+        <div className="px-5 py-5 border-b border-[#F5E7EC] flex items-center gap-3">
+          <img
+            src="/icon.svg"
+            alt=""
+            className="h-9 w-9 rounded-2xl shrink-0 shadow-sm"
+          />
+          <p className="font-display text-base font-semibold tracking-tight text-[#35252B] leading-tight">
             Women&apos;s Health Companion
           </p>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-3 py-5 space-y-6">
+        <div className="flex-1 overflow-y-auto px-3.5 py-6 space-y-7">
           <div>
-            <p className="px-3 mb-2 text-xs text-[#8C847C]">Care modules</p>
-            <nav className="space-y-1">
+            <p className="px-3 mb-2.5 text-[11px] font-semibold tracking-wider text-[#88747D]">
+              Care chapters
+            </p>
+            <nav className="space-y-1.5">
               {moduleItems.map((item) => {
                 const active = activeRoute === item.id;
                 return (
@@ -289,14 +313,17 @@ export default function App() {
                     key={item.id}
                     type="button"
                     onClick={() => void handleSwitchModule(item.id)}
-                    className={`w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                    className={`w-full flex items-center justify-between gap-2.5 rounded-2xl px-3.5 py-2.5 text-sm font-semibold transition-all cursor-pointer whitespace-nowrap border ${
                       active
                         ? item.activeClass
-                        : 'text-[#5A544E] hover:bg-[#FAF8F5] hover:text-[#262321]'
+                        : 'border-transparent text-[#6D5A63] hover:bg-[#FFF1F4]/70 hover:text-[#35252B]'
                     }`}
                   >
-                    {item.icon}
-                    <span>{item.label}</span>
+                    <span className="flex items-center gap-3">
+                      {item.icon}
+                      <span>{item.label}</span>
+                    </span>
+                    {active && <span className={`h-2 w-2 rounded-full ${item.dotColor}`} />}
                   </button>
                 );
               })}
@@ -304,7 +331,9 @@ export default function App() {
           </div>
 
           <div>
-            <p className="px-3 mb-2 text-xs text-[#8C847C]">Shared workspace</p>
+            <p className="px-3 mb-2.5 text-[11px] font-semibold tracking-wider text-[#88747D]">
+              Shared space
+            </p>
             <nav className="space-y-1">
               {sharedItems.map((item) => {
                 const active = activeRoute === item.id;
@@ -313,10 +342,10 @@ export default function App() {
                     key={item.id}
                     type="button"
                     onClick={() => setActiveRoute(item.id)}
-                    className={`w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                    className={`w-full flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-medium transition-all cursor-pointer whitespace-nowrap ${
                       active
-                        ? 'bg-[#F3EFEA] text-[#262321]'
-                        : 'text-[#5A544E] hover:bg-[#FAF8F5] hover:text-[#262321]'
+                        ? 'bg-[#FFF1F4] text-[#B83257] font-semibold border border-[#F3CBD7]'
+                        : 'border border-transparent text-[#6D5A63] hover:bg-[#FFF1F4]/60 hover:text-[#35252B]'
                     }`}
                   >
                     {item.icon}
@@ -328,13 +357,18 @@ export default function App() {
           </div>
         </div>
 
-        <div className="p-4 border-t border-[#EFEAE4] space-y-3">
+        <div className="p-4 border-t border-[#F5E7EC] bg-gradient-to-b from-transparent to-[#FFF1F4]/50 space-y-3">
           <PWAInstallButton compact />
-          <div className="px-2">
-            <p className="text-sm font-medium text-[#262321] truncate">
-              {data.user.displayName || data.user.email}
-            </p>
-            <p className="text-xs text-[#8C847C] truncate">{data.user.email}</p>
+          <div className="flex items-center gap-3 px-1.5">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#FCE4EB] to-[#EAE3F8] font-display text-sm font-semibold text-[#B83257]">
+              {initials}
+            </div>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-[#35252B] truncate">
+                {data.user.displayName || data.user.email}
+              </p>
+              <p className="text-xs text-[#88747D] truncate">{data.user.email}</p>
+            </div>
           </div>
         </div>
       </aside>
@@ -342,10 +376,13 @@ export default function App() {
       {/* Main Column */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Compact Mobile Top Header (52px) */}
-        <header className="lg:hidden sticky top-0 z-30 flex h-[52px] items-center justify-between gap-3 border-b border-[#E8E1D9] bg-[#FAF8F5]/95 backdrop-blur-sm px-4">
-          <span className="font-display text-base font-medium text-[#262321] truncate">
-            Women&apos;s Health Companion
-          </span>
+        <header className="lg:hidden sticky top-0 z-30 flex h-[54px] items-center justify-between gap-3 border-b border-[#F2DFE6] bg-[#FFF9F6]/92 backdrop-blur-md px-4">
+          <div className="flex items-center gap-2 min-w-0">
+            <img src="/icon.svg" alt="" className="h-7 w-7 rounded-xl shrink-0" />
+            <span className="font-display text-base font-semibold text-[#35252B] truncate">
+              WH Companion
+            </span>
+          </div>
           <div className="flex items-center gap-1 shrink-0">
             {moduleItems.map((m) => (
               <button
@@ -353,8 +390,8 @@ export default function App() {
                 type="button"
                 aria-label={m.label}
                 onClick={() => void handleSwitchModule(m.id)}
-                className={`h-9 w-9 flex items-center justify-center rounded-lg transition-colors cursor-pointer ${
-                  activeRoute === m.id ? m.activeClass : 'text-[#68625C]'
+                className={`h-9 w-9 flex items-center justify-center rounded-xl transition-all cursor-pointer border ${
+                  activeRoute === m.id ? m.activeClass : 'border-transparent text-[#88747D]'
                 }`}
               >
                 {m.icon}
@@ -363,7 +400,7 @@ export default function App() {
           </div>
         </header>
 
-        <main className="flex-1 mx-auto w-full max-w-6xl px-4 sm:px-8 pt-6 pb-24 lg:py-10">
+        <main className="flex-1 mx-auto w-full max-w-6xl px-4 sm:px-8 pt-6 pb-24 lg:py-9">
           {activeRoute === 'menstrual' && (
             <MenstrualModule
               data={data}
@@ -563,7 +600,7 @@ export default function App() {
       {/* Mobile Fixed Bottom Nav (64px) */}
       <nav
         aria-label="Primary navigation"
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 h-16 border-t border-[#E8E1D9] bg-white/95 backdrop-blur-md grid grid-cols-5 items-center pb-safe"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 h-16 border-t border-[#F2DFE6] bg-white/95 backdrop-blur-md grid grid-cols-5 items-center pb-safe shadow-[0_-6px_24px_-12px_rgba(184,50,87,0.16)]"
       >
         {mobileTabs.map((tab) => {
           const active =
@@ -576,11 +613,17 @@ export default function App() {
               key={tab.label}
               type="button"
               onClick={() => setActiveRoute(tab.id)}
-              className={`flex flex-col items-center justify-center min-h-[44px] gap-1 text-[10px] font-medium transition-colors cursor-pointer ${
-                active ? 'text-[#A85862]' : 'text-[#7E766E]'
+              className={`flex flex-col items-center justify-center min-h-[44px] gap-0.5 text-[10px] font-semibold transition-colors cursor-pointer ${
+                active ? 'text-[#D94B70]' : 'text-[#88747D]'
               }`}
             >
-              {tab.icon}
+              <span
+                className={`flex h-7 w-12 items-center justify-center rounded-xl transition-colors ${
+                  active ? 'bg-[#FCE4EB]' : ''
+                }`}
+              >
+                {tab.icon}
+              </span>
               <span>{tab.label}</span>
             </button>
           );

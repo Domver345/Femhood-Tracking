@@ -96,13 +96,13 @@ export const PWAInstallButton: React.FC<{ compact?: boolean }> = ({ compact = fa
           title="Add to Home Screen"
           description="Install Women's Health Companion on iPhone or iPad for quick access."
         >
-          <ol className="space-y-3 text-sm text-[#4A443F] list-decimal pl-5 leading-relaxed">
+          <ol className="space-y-3 text-sm text-[#5E4952] list-decimal pl-5 leading-relaxed">
             <li>Tap the Share button in the Safari toolbar.</li>
             <li>Scroll down and choose Add to Home Screen.</li>
             <li>Tap Add to launch the companion like an app.</li>
           </ol>
           <div className="mt-6 flex justify-end">
-            <Button variant="dark" onClick={() => setShowIOSGuide(false)}>
+            <Button variant="primary" onClick={() => setShowIOSGuide(false)}>
               Done
             </Button>
           </div>
@@ -133,8 +133,8 @@ export const OfflineIndicator: React.FC = () => {
   if (isOnline) return null;
 
   return (
-    <div className="fixed bottom-20 lg:bottom-4 left-4 right-4 sm:right-auto z-50 flex items-center gap-2 rounded-xl bg-[#262321] px-4 py-2.5 text-xs font-medium text-[#FAF8F5]">
-      <WifiOff className="w-4 h-4 shrink-0 text-[#E5B89E]" />
+    <div className="fixed bottom-20 lg:bottom-4 left-4 right-4 sm:right-auto z-50 flex items-center gap-2 rounded-2xl bg-[#35252B] px-4 py-2.5 text-xs font-medium text-[#FFF9F6] shadow-lg">
+      <WifiOff className="w-4 h-4 shrink-0 text-[#FCE4EB]" />
       <span>Offline mode — reconnect to sync new entries</span>
     </div>
   );

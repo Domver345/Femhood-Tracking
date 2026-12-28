@@ -19,8 +19,8 @@ export default defineConfig(() => {
           short_name: 'WH Companion',
           description:
             'A private, evidence-informed reproductive health companion for menstrual cycles, pregnancy, and postpartum recovery.',
-          theme_color: '#FAF8F5',
-          background_color: '#FAF8F5',
+          theme_color: '#FFF9F6',
+          background_color: '#FFF9F6',
           display: 'standalone',
           start_url: '/',
           scope: '/',

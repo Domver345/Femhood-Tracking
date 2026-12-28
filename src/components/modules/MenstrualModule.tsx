@@ -3,13 +3,14 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  Cell,
   ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from 'recharts';
-import { CalendarDays, Droplets, Plus, Trash2 } from 'lucide-react';
+import { CalendarDays, CalendarHeart, Droplets, Flower2, Moon, Plus, Sparkles, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { COMMON_MOODS, COMMON_SYMPTOMS } from '../../lib/education-content.ts';
 import {
@@ -28,6 +29,7 @@ import {
   MedicalNote,
   Select,
   Textarea,
+  TintedIconBox,
 } from '../ui/primitives.tsx';
 
 interface MenstrualModuleProps {
@@ -49,12 +51,16 @@ interface MenstrualModuleProps {
   }) => Promise<void>;
 }
 
-const FLOW_OPTIONS: Array<{ value: 'none' | 'spotting' | 'light' | 'medium' | 'heavy'; label: string }> = [
-  { value: 'none', label: 'None' },
-  { value: 'spotting', label: 'Spotting' },
-  { value: 'light', label: 'Light' },
-  { value: 'medium', label: 'Medium' },
-  { value: 'heavy', label: 'Heavy' },
+const FLOW_OPTIONS: Array<{
+  value: 'none' | 'spotting' | 'light' | 'medium' | 'heavy';
+  label: string;
+  swatch: string;
+}> = [
+  { value: 'none', label: 'None', swatch: 'bg-[#F2E6EA]' },
+  { value: 'spotting', label: 'Spotting', swatch: 'bg-[#F7C6D4]' },
+  { value: 'light', label: 'Light', swatch: 'bg-[#EC94AE]' },
+  { value: 'medium', label: 'Medium', swatch: 'bg-[#D94B70]' },
+  { value: 'heavy', label: 'Heavy', swatch: 'bg-[#9E2448]' },
 ];
 
 export const MenstrualModule: React.FC<MenstrualModuleProps> = ({
@@ -215,85 +221,168 @@ export const MenstrualModule: React.FC<MenstrualModuleProps> = ({
     [data.cycles],
   );
 
+  const cycleProgress = prediction.currentCycleDay
+    ? Math.min(100, Math.round((prediction.currentCycleDay / Math.max(1, prediction.averageCycleLength)) * 100))
+    : 0;
+
   return (
-    <div className="space-y-8">
-      {/* Module Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div>
-          <p className="text-xs text-[#A85862] mb-1">Menstrual tracker · Pattern estimates</p>
-          <h1 className="font-display text-3xl font-medium text-[#262321] tracking-tight">
-            {prediction.hasData ? `Cycle day ${prediction.currentCycleDay}` : 'Your cycle overview'}
-          </h1>
-          <p className="mt-1.5 text-sm text-[#68625C] max-w-2xl">
-            {prediction.currentPhaseLabel} · {prediction.currentPhaseNote}
-          </p>
+    <div className="space-y-7">
+      {/* Signature Rose & Blush Hero Card with Botanical Illustration */}
+      <section className="relative overflow-hidden rounded-[2rem] bg-rose-hero border border-[#F3CBD7] shadow-wellness p-6 sm:p-8 lg:p-9">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-16 -right-12 h-56 w-56 rounded-full bg-white/45 blur-2xl"
+        />
+        <div className="relative grid grid-cols-1 md:grid-cols-12 gap-7 items-center">
+          <div className="md:col-span-7 space-y-4">
+            <p className="text-xs font-semibold tracking-wide text-[#B83257]">
+              Menstrual cycle · Pattern forecast
+            </p>
+            <h1 className="font-display text-4xl sm:text-5xl font-medium text-[#35252B] tracking-tight tabular-nums leading-[1.06]">
+              {prediction.hasData ? `Cycle day ${prediction.currentCycleDay}` : 'Begin your cycle rhythm'}
+            </h1>
+            <p className="text-sm sm:text-base text-[#6A4E58] max-w-xl leading-relaxed">
+              <strong className="font-semibold text-[#35252B]">{prediction.currentPhaseLabel}</strong>{' '}
+              — {prediction.currentPhaseNote}
+            </p>
+
+            {/* Soft Phase Progress Bar */}
+            {prediction.hasData && (
+              <div className="pt-1 max-w-md">
+                <div className="flex justify-between text-[11px] font-medium text-[#886874] mb-1.5 tabular-nums">
+                  <span>Day 1</span>
+                  <span>
+                    {prediction.daysUntilNextPeriod !== null && prediction.daysUntilNextPeriod > 0
+                      ? `${prediction.daysUntilNextPeriod} days until est. period`
+                      : `Avg ${prediction.averageCycleLength}-day cycle`}
+                  </span>
+                </div>
+                <div className="h-2.5 w-full rounded-full bg-white/80 overflow-hidden border border-[#F2CFD9]">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-[#E87A98] to-[#D94B70] transition-all duration-500"
+                    style={{ width: `${cycleProgress}%` }}
+                  />
+                </div>
+              </div>
+            )}
+
+            <div className="pt-2 flex flex-wrap gap-3">
+              <Button variant="primary" onClick={openNewCycle}>
+                <Plus className="w-4 h-4" />
+                <span>Log period</span>
+              </Button>
+              <a
+                href="#daily-checkin"
+                className="inline-flex min-h-[44px] items-center rounded-2xl bg-white/85 px-4 py-2 text-sm font-semibold text-[#B83257] border border-[#F2CFD9] hover:bg-white transition-colors whitespace-nowrap"
+              >
+                Today&apos;s check-in
+              </a>
+            </div>
+          </div>
+
+          <div className="md:col-span-5 flex justify-center md:justify-end">
+            <div className="relative w-full max-w-[290px] aspect-[4/3] overflow-hidden rounded-[1.75rem] border border-white bg-[#FFF9F6] shadow-md">
+              <img
+                src="/src/assets/images/illust_menstrual_cycle_1798477709419.jpg"
+                alt="Editorial botanical floral wreath representing menstrual cycle phases"
+                referrerPolicy="no-referrer"
+                className="h-full w-full object-cover"
+              />
+            </div>
+          </div>
         </div>
-        <Button variant="primary" onClick={openNewCycle}>
-          <Plus className="w-4 h-4" />
-          <span>Log period</span>
-        </Button>
-      </div>
+      </section>
 
-      {/* Summary Grid */}
+      {/* Jewel-Tinted Summary Metric Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="p-5">
-          <p className="text-xs text-[#68625C]">Next period estimate</p>
-          <p className="mt-2 font-display text-2xl font-medium text-[#262321] tabular-nums">
-            {prediction.nextPeriodStart ? formatReadableDate(prediction.nextPeriodStart, 'MMM d') : '—'}
-          </p>
-          <p className="mt-1 text-xs text-[#A85862] tabular-nums">
-            {prediction.daysUntilNextPeriod === null
-              ? 'Log a start date'
-              : prediction.daysUntilNextPeriod > 0
-                ? `In ${prediction.daysUntilNextPeriod} days`
-                : prediction.daysUntilNextPeriod === 0
-                  ? 'Estimated today'
-                  : `${Math.abs(prediction.daysUntilNextPeriod)}d past estimate`}
-          </p>
+        <Card interactive className="p-5 flex flex-col justify-between gap-3">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-medium text-[#88747D]">Next period est.</p>
+            <TintedIconBox tone="rose" className="h-9 w-9 rounded-xl">
+              <CalendarHeart className="w-4 h-4" />
+            </TintedIconBox>
+          </div>
+          <div>
+            <p className="font-display text-2xl sm:text-3xl font-medium text-[#35252B] tabular-nums">
+              {prediction.nextPeriodStart ? formatReadableDate(prediction.nextPeriodStart, 'MMM d') : '—'}
+            </p>
+            <p className="mt-1 text-xs font-medium text-[#B83257] tabular-nums">
+              {prediction.daysUntilNextPeriod === null
+                ? 'Log a start date'
+                : prediction.daysUntilNextPeriod > 0
+                  ? `In ${prediction.daysUntilNextPeriod} days`
+                  : prediction.daysUntilNextPeriod === 0
+                    ? 'Estimated today'
+                    : `${Math.abs(prediction.daysUntilNextPeriod)}d past estimate`}
+            </p>
+          </div>
         </Card>
 
-        <Card className="p-5">
-          <p className="text-xs text-[#68625C]">Est. ovulation</p>
-          <p className="mt-2 font-display text-2xl font-medium text-[#262321] tabular-nums">
-            {prediction.ovulationEstimate ? formatReadableDate(prediction.ovulationEstimate, 'MMM d') : '—'}
-          </p>
-          <p className="mt-1 text-xs text-[#4E7261]">
-            {prediction.fertileWindowStart && prediction.fertileWindowEnd
-              ? `${formatReadableDate(prediction.fertileWindowStart, 'MMM d')} – ${formatReadableDate(prediction.fertileWindowEnd, 'MMM d')}`
-              : 'Approximate window'}
-          </p>
+        <Card interactive className="p-5 flex flex-col justify-between gap-3">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-medium text-[#88747D]">Est. ovulation</p>
+            <TintedIconBox tone="sage" className="h-9 w-9 rounded-xl">
+              <Flower2 className="w-4 h-4" />
+            </TintedIconBox>
+          </div>
+          <div>
+            <p className="font-display text-2xl sm:text-3xl font-medium text-[#35252B] tabular-nums">
+              {prediction.ovulationEstimate ? formatReadableDate(prediction.ovulationEstimate, 'MMM d') : '—'}
+            </p>
+            <p className="mt-1 text-xs font-medium text-[#396142]">
+              {prediction.fertileWindowStart && prediction.fertileWindowEnd
+                ? `${formatReadableDate(prediction.fertileWindowStart, 'MMM d')} – ${formatReadableDate(prediction.fertileWindowEnd, 'MMM d')}`
+                : 'Approximate window'}
+            </p>
+          </div>
         </Card>
 
-        <Card className="p-5">
-          <p className="text-xs text-[#68625C]">Average cycle</p>
-          <p className="mt-2 font-display text-2xl font-medium text-[#262321] tabular-nums">
-            {prediction.averageCycleLength} days
-          </p>
-          <p className="mt-1 text-xs text-[#68625C] tabular-nums">
-            {prediction.shortestCycle && prediction.longestCycle
-              ? `Range ${prediction.shortestCycle}–${prediction.longestCycle} days`
-              : 'Using initial baseline'}
-          </p>
+        <Card interactive className="p-5 flex flex-col justify-between gap-3">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-medium text-[#88747D]">Average cycle</p>
+            <TintedIconBox tone="lavender" className="h-9 w-9 rounded-xl">
+              <Moon className="w-4 h-4" />
+            </TintedIconBox>
+          </div>
+          <div>
+            <p className="font-display text-2xl sm:text-3xl font-medium text-[#35252B] tabular-nums">
+              {prediction.averageCycleLength}d
+            </p>
+            <p className="mt-1 text-xs text-[#88747D] tabular-nums">
+              {prediction.shortestCycle && prediction.longestCycle
+                ? `Range ${prediction.shortestCycle}–${prediction.longestCycle} days`
+                : 'Using initial baseline'}
+            </p>
+          </div>
         </Card>
 
-        <Card className="p-5">
-          <p className="text-xs text-[#68625C]">Average period</p>
-          <p className="mt-2 font-display text-2xl font-medium text-[#262321] tabular-nums">
-            {prediction.averagePeriodLength} days
-          </p>
-          <p className="mt-1 text-xs text-[#68625C] tabular-nums">
-            {data.cycles.length} {data.cycles.length === 1 ? 'cycle' : 'cycles'} recorded
-          </p>
+        <Card interactive className="p-5 flex flex-col justify-between gap-3">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-medium text-[#88747D]">Average period</p>
+            <TintedIconBox tone="cream" className="h-9 w-9 rounded-xl">
+              <Sparkles className="w-4 h-4" />
+            </TintedIconBox>
+          </div>
+          <div>
+            <p className="font-display text-2xl sm:text-3xl font-medium text-[#35252B] tabular-nums">
+              {prediction.averagePeriodLength}d
+            </p>
+            <p className="mt-1 text-xs text-[#88747D] tabular-nums">
+              {data.cycles.length} {data.cycles.length === 1 ? 'cycle' : 'cycles'} recorded
+            </p>
+          </div>
         </Card>
       </div>
 
-      {/* Main Split: Daily Check-In + History/Chart */}
+      {/* Main Split: Daily Check-In + Trend/History */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <Card className="lg:col-span-7">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#EFEAE4]">
+        <Card id="daily-checkin" className="lg:col-span-7">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#F5E7EC]">
             <div>
-              <h2 className="font-display text-xl font-medium text-[#262321]">Daily check-in</h2>
-              <p className="text-xs text-[#68625C] mt-0.5">Record flow, symptoms, mood, and body cues.</p>
+              <h2 className="font-display text-2xl font-medium text-[#35252B]">Daily check-in</h2>
+              <p className="text-xs text-[#88747D] mt-0.5">
+                How does your body feel today? Track flow, symptoms, and mood gently.
+              </p>
             </div>
             <Input
               type="date"
@@ -308,21 +397,25 @@ export const MenstrualModule: React.FC<MenstrualModuleProps> = ({
           <form onSubmit={(e) => void handleSaveLog(e)} className="mt-5 space-y-5">
             <div>
               <FieldLabel>Flow intensity</FieldLabel>
-              <div className="flex flex-wrap gap-2">
-                {FLOW_OPTIONS.map((opt) => (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    onClick={() => setFlowLevel(opt.value)}
-                    className={`min-h-[38px] px-3.5 rounded-xl text-xs font-medium border transition-colors cursor-pointer whitespace-nowrap ${
-                      flowLevel === opt.value
-                        ? 'border-[#A85862] bg-[#F7ECEE] text-[#7D363F]'
-                        : 'border-[#E8E1D9] bg-white text-[#5A544E] hover:bg-[#FAF8F5]'
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
+              <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+                {FLOW_OPTIONS.map((opt) => {
+                  const selected = flowLevel === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => setFlowLevel(opt.value)}
+                      className={`min-h-[44px] px-3 rounded-2xl text-xs font-semibold border transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+                        selected
+                          ? 'border-[#D94B70] bg-gradient-to-b from-[#FFF1F4] to-[#FCE4EB] text-[#B83257] shadow-xs'
+                          : 'border-[#F2DFE6] bg-[#FFFDFC] text-[#6D5A63] hover:bg-[#FFF1F4]'
+                      }`}
+                    >
+                      <span className={`h-2.5 w-2.5 rounded-full shrink-0 ${opt.swatch}`} />
+                      <span>{opt.label}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
@@ -336,10 +429,10 @@ export const MenstrualModule: React.FC<MenstrualModuleProps> = ({
                       key={s}
                       type="button"
                       onClick={() => toggleItem(symptoms, s, setSymptoms)}
-                      className={`min-h-[36px] px-3 rounded-xl text-xs border transition-colors cursor-pointer whitespace-nowrap ${
+                      className={`min-h-[38px] px-3.5 rounded-2xl text-xs font-medium border transition-all cursor-pointer whitespace-nowrap ${
                         active
-                          ? 'border-[#262321] bg-[#262321] text-white'
-                          : 'border-[#E8E1D9] bg-[#FAF8F5] text-[#5A544E] hover:bg-[#F3EFEA]'
+                          ? 'border-[#D94B70] bg-[#D94B70] text-white shadow-xs'
+                          : 'border-[#F2DFE6] bg-[#FFF9F6] text-[#6D5A63] hover:bg-[#FCE4EB]/70 hover:border-[#EFC1D0]'
                       }`}
                     >
                       {s}
@@ -350,7 +443,7 @@ export const MenstrualModule: React.FC<MenstrualModuleProps> = ({
             </div>
 
             <div>
-              <FieldLabel>Moods</FieldLabel>
+              <FieldLabel>Moods &amp; feelings</FieldLabel>
               <div className="flex flex-wrap gap-2">
                 {COMMON_MOODS.map((m) => {
                   const active = moods.includes(m);
@@ -359,10 +452,10 @@ export const MenstrualModule: React.FC<MenstrualModuleProps> = ({
                       key={m}
                       type="button"
                       onClick={() => toggleItem(moods, m, setMoods)}
-                      className={`min-h-[36px] px-3 rounded-xl text-xs border transition-colors cursor-pointer whitespace-nowrap ${
+                      className={`min-h-[38px] px-3.5 rounded-2xl text-xs font-medium border transition-all cursor-pointer whitespace-nowrap ${
                         active
-                          ? 'border-[#6D5B8A] bg-[#F1EEF6] text-[#4C3D63]'
-                          : 'border-[#E8E1D9] bg-[#FAF8F5] text-[#5A544E] hover:bg-[#F3EFEA]'
+                          ? 'border-[#7A5FA6] bg-[#EAE3F8] text-[#4C366E] shadow-xs'
+                          : 'border-[#EFE9F7] bg-[#FAF8FE] text-[#6D5A63] hover:bg-[#EAE3F8]/70'
                       }`}
                     >
                       {m}
@@ -401,7 +494,7 @@ export const MenstrualModule: React.FC<MenstrualModuleProps> = ({
                   <option value="2">2 · Low</option>
                   <option value="3">3 · Steady</option>
                   <option value="4">4 · Good</option>
-                  <option value="5">5 · High</option>
+                  <option value="5">5 · Radiant</option>
                 </Select>
               </div>
               <div>
@@ -462,14 +555,16 @@ export const MenstrualModule: React.FC<MenstrualModuleProps> = ({
                   id="daily-notes"
                   value={logNotes}
                   onChange={(e) => setLogNotes(e.target.value)}
-                  placeholder="Stress, travel, medication..."
+                  placeholder="Stress, travel, cravings..."
                 />
               </div>
             </div>
 
-            <div className="flex items-center justify-between gap-4 pt-2">
-              <span className="text-xs text-[#7E766E]">
-                {existingLog ? 'Updating saved entry for this date.' : 'No check-in saved for this date yet.'}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
+              <span className="text-xs text-[#88747D]">
+                {existingLog
+                  ? 'Updating your saved check-in for this date.'
+                  : 'Save today’s cues to spot gentle cycle patterns.'}
               </span>
               <Button type="submit" variant="primary" disabled={savingLog}>
                 {savingLog ? 'Saving...' : 'Save check-in'}
@@ -480,50 +575,79 @@ export const MenstrualModule: React.FC<MenstrualModuleProps> = ({
 
         <div className="lg:col-span-5 space-y-6">
           <Card>
-            <h2 className="font-display text-xl font-medium text-[#262321]">Cycle length trend</h2>
-            <p className="text-xs text-[#68625C] mt-0.5 mb-4">
-              Days between consecutive logged period starts.
+            <div className="flex items-center justify-between mb-1">
+              <h2 className="font-display text-2xl font-medium text-[#35252B]">Cycle rhythm</h2>
+              <span className="text-xs font-medium text-[#D94B70] tabular-nums">
+                Avg {prediction.averageCycleLength}d
+              </span>
+            </div>
+            <p className="text-xs text-[#88747D] mb-4">
+              Days between consecutive logged period start dates.
             </p>
             {chartData.length >= 2 ? (
-              <div className="h-52 w-full">
+              <div className="h-56 w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={chartData} margin={{ top: 8, right: 8, left: -24, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#EFEAE4" vertical={false} />
-                    <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#7E766E' }} axisLine={false} tickLine={false} />
-                    <YAxis domain={[18, 42]} tick={{ fontSize: 11, fill: '#7E766E' }} axisLine={false} tickLine={false} />
+                  <BarChart data={chartData} margin={{ top: 10, right: 8, left: -24, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="cycleBarGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#D94B70" stopOpacity={0.95} />
+                        <stop offset="100%" stopColor="#F4B2C4" stopOpacity={0.85} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#F4E3E9" vertical={false} />
+                    <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#88747D' }} axisLine={false} tickLine={false} />
+                    <YAxis domain={[18, 42]} tick={{ fontSize: 11, fill: '#88747D' }} axisLine={false} tickLine={false} />
                     <Tooltip
+                      cursor={{ fill: '#FFF1F4' }}
                       contentStyle={{
                         backgroundColor: '#FFFFFF',
-                        border: '1px solid #E8E1D9',
-                        borderRadius: '12px',
+                        border: '1px solid #F2DFE6',
+                        borderRadius: '16px',
+                        boxShadow: '0 10px 24px -10px rgba(184, 50, 87, 0.2)',
                         fontSize: '12px',
+                        color: '#35252B',
                       }}
                       formatter={(value) => [`${value} days`, 'Cycle length']}
                     />
-                    <ReferenceLine y={prediction.averageCycleLength} stroke="#A85862" strokeDasharray="4 4" />
-                    <Bar dataKey="days" fill="#C99299" radius={[6, 6, 0, 0]} maxBarSize={36} />
+                    <ReferenceLine
+                      y={prediction.averageCycleLength}
+                      stroke="#B83257"
+                      strokeDasharray="4 4"
+                    />
+                    <Bar dataKey="days" radius={[10, 10, 4, 4]} maxBarSize={38}>
+                      {chartData.map((entry, idx) => (
+                        <Cell
+                          key={entry.label}
+                          fill={idx === chartData.length - 1 ? '#D94B70' : 'url(#cycleBarGrad)'}
+                        />
+                      ))}
+                    </Bar>
                   </BarChart>
                 </ResponsiveContainer>
               </div>
             ) : (
               <EmptyState
                 icon={<CalendarDays className="w-5 h-5" />}
-                title="More history needed"
-                description="Log at least three period start dates to chart observed cycle length trends."
+                title="Building your trend"
+                description="Log at least three period start dates to reveal your cycle rhythm chart."
               />
             )}
           </Card>
 
           <Card>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="font-display text-xl font-medium text-[#262321]">Cycle history</h2>
-              <span className="text-xs text-[#7E766E] tabular-nums">{data.cycles.length} logged</span>
+              <h2 className="font-display text-2xl font-medium text-[#35252B]">Cycle history</h2>
+              <span className="text-xs font-medium text-[#88747D] tabular-nums">
+                {data.cycles.length} logged
+              </span>
             </div>
             {data.cycles.length === 0 ? (
               <EmptyState
                 icon={<Droplets className="w-5 h-5" />}
                 title="No periods logged yet"
-                description="Start by logging the first day of your most recent period."
+                description="Start by recording the first day of your most recent period."
+                illustrationSrc="/src/assets/images/illust_menstrual_cycle_1798477709419.jpg"
+                illustrationAlt="Botanical menstrual cycle illustration"
                 action={
                   <Button variant="primary" size="sm" onClick={openNewCycle}>
                     Log first period
@@ -531,22 +655,30 @@ export const MenstrualModule: React.FC<MenstrualModuleProps> = ({
                 }
               />
             ) : (
-              <div className="divide-y divide-[#EFEAE4]">
+              <div className="space-y-2.5">
                 {data.cycles.slice(0, 8).map((c) => (
-                  <div key={c.id} className="flex items-center justify-between gap-3 py-3">
+                  <div
+                    key={c.id}
+                    className="flex items-center justify-between gap-3 rounded-2xl border border-[#F4E3E9] bg-[#FFF9F6] px-4 py-3 hover:bg-[#FFF1F4] transition-colors"
+                  >
                     <button
                       type="button"
                       onClick={() => openEditCycle(c)}
-                      className="text-left min-w-0 flex-1 cursor-pointer group"
+                      className="text-left min-w-0 flex-1 cursor-pointer group flex items-center gap-3"
                     >
-                      <p className="text-sm font-medium text-[#262321] group-hover:text-[#A85862] transition-colors tabular-nums">
-                        {formatReadableDate(c.startDate, 'MMM d, yyyy')}
-                        {c.endDate ? ` – ${formatReadableDate(c.endDate, 'MMM d')}` : ''}
-                      </p>
-                      <p className="text-xs text-[#68625C] mt-0.5 tabular-nums">
-                        {c.cycleLengthDays ? `${c.cycleLengthDays}-day cycle` : 'Current cycle'}
-                        {c.periodLengthDays ? ` · ${c.periodLengthDays}-day period` : ''}
-                      </p>
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FCE4EB] text-[#D94B70]">
+                        <Droplets className="w-4 h-4" />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-[#35252B] group-hover:text-[#B83257] transition-colors tabular-nums truncate">
+                          {formatReadableDate(c.startDate, 'MMM d, yyyy')}
+                          {c.endDate ? ` – ${formatReadableDate(c.endDate, 'MMM d')}` : ''}
+                        </p>
+                        <p className="text-xs text-[#88747D] mt-0.5 tabular-nums">
+                          {c.cycleLengthDays ? `${c.cycleLengthDays}-day cycle` : 'Current cycle'}
+                          {c.periodLengthDays ? ` · ${c.periodLengthDays}-day period` : ''}
+                        </p>
+                      </div>
                     </button>
                     <button
                       type="button"
@@ -554,7 +686,7 @@ export const MenstrualModule: React.FC<MenstrualModuleProps> = ({
                       onClick={() => {
                         void onDeleteCycle(c.id).then(() => toast.success('Cycle deleted.'));
                       }}
-                      className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-[#8C847C] hover:text-[#B43D44] hover:bg-[#F7ECEE] transition-colors cursor-pointer"
+                      className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-xl text-[#A8929B] hover:text-[#B83257] hover:bg-[#FCE4EB] transition-colors cursor-pointer"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -611,7 +743,7 @@ export const MenstrualModule: React.FC<MenstrualModuleProps> = ({
               id="cycle-notes"
               value={cycleNotes}
               onChange={(e) => setCycleNotes(e.target.value)}
-              placeholder="Flow changes, clots, discomfort, or anything to remember..."
+              placeholder="Flow changes, discomfort, or anything to remember..."
             />
           </div>
           <div className="flex justify-end gap-2 pt-2">

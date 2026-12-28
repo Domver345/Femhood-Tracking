@@ -9,7 +9,7 @@ import {
   YAxis,
 } from 'recharts';
 import { format } from 'date-fns';
-import { HeartHandshake, Plus, Trash2 } from 'lucide-react';
+import { Baby, HeartHandshake, Moon, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { POSTPARTUM_SYMPTOMS } from '../../lib/education-content.ts';
 import {
@@ -22,12 +22,12 @@ import {
   Button,
   Card,
   Dialog,
-  EmptyState,
   FieldLabel,
   Input,
   MedicalNote,
   Select,
   Textarea,
+  TintedIconBox,
 } from '../ui/primitives.tsx';
 
 interface PostpartumModuleProps {
@@ -167,28 +167,37 @@ export const PostpartumModule: React.FC<PostpartumModuleProps> = ({
 
   if (!activeProfile || !summary) {
     return (
-      <div className="space-y-6">
-        <div>
-          <p className="text-xs text-[#4E7261] mb-1">Postpartum tracker</p>
-          <h1 className="font-display text-3xl font-medium text-[#262321] tracking-tight">
-            Fourth-trimester recovery
-          </h1>
-          <p className="mt-1.5 text-sm text-[#68625C]">
-            Track physical healing, emotional well-being, feeding sessions, and milestones at your own pace.
-          </p>
+      <div className="space-y-7">
+        <div className="rounded-[2rem] bg-sage-hero border border-[#CCE0CC] p-7 sm:p-10 shadow-wellness">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
+            <div className="md:col-span-7 space-y-4">
+              <p className="text-xs font-semibold text-[#396142]">Postpartum companion</p>
+              <h1 className="font-display text-4xl font-medium text-[#35252B] tracking-tight">
+                Gentle care for the fourth trimester.
+              </h1>
+              <p className="text-sm sm:text-base text-[#465C4B] leading-relaxed max-w-lg">
+                Track physical healing, emotional well-being, feeding sessions, sleep, and tiny
+                milestones at your own peaceful pace.
+              </p>
+              <div className="pt-1">
+                <Button variant="sage" onClick={() => setSetupOpen(true)}>
+                  <Plus className="w-4 h-4" />
+                  <span>Start postpartum tracker</span>
+                </Button>
+              </div>
+            </div>
+            <div className="md:col-span-5 flex justify-center md:justify-end">
+              <div className="w-full max-w-[280px] aspect-[4/3] overflow-hidden rounded-[1.75rem] border border-white bg-[#FFF9F6] shadow-md">
+                <img
+                  src="/src/assets/images/illust_postpartum_embrace_1798477711964.jpg"
+                  alt="Editorial illustration of a mother holding her sleeping newborn framed by sage eucalyptus and blush blooms"
+                  referrerPolicy="no-referrer"
+                  className="h-full w-full object-cover"
+                />
+              </div>
+            </div>
+          </div>
         </div>
-
-        <EmptyState
-          icon={<HeartHandshake className="w-5 h-5" />}
-          title="No postpartum profile started yet"
-          description="Set your delivery date whenever you are ready to transition into postpartum recovery tracking."
-          action={
-            <Button variant="sage" onClick={() => setSetupOpen(true)}>
-              <Plus className="w-4 h-4" />
-              <span>Start postpartum tracker</span>
-            </Button>
-          }
-        />
 
         <Dialog
           open={setupOpen}
@@ -260,41 +269,66 @@ export const PostpartumModule: React.FC<PostpartumModuleProps> = ({
   }
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div>
-          <p className="text-xs text-[#4E7261] mb-1">
-            {summary.stageLabel}
-            {activeProfile.babyName ? ` · ${activeProfile.babyName}` : ''}
-          </p>
-          <h1 className="font-display text-3xl font-medium text-[#262321] tracking-tight tabular-nums">
-            {summary.weeksPostpartum < 12
-              ? `Week ${summary.weeksPostpartum}, day ${summary.daysPostpartum}`
-              : `${summary.monthsPostpartum} months postpartum`}
-          </h1>
-          <p className="mt-1.5 text-sm text-[#68625C] max-w-2xl">{summary.recoveryNote}</p>
+    <div className="space-y-7">
+      {/* Signature Sage & Cream Postpartum Hero */}
+      <section className="relative overflow-hidden rounded-[2rem] bg-sage-hero border border-[#CCE0CC] shadow-wellness p-6 sm:p-8 lg:p-9">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-12 right-1/3 h-48 w-48 rounded-full bg-[#FFF1F4]/60 blur-2xl"
+        />
+        <div className="relative grid grid-cols-1 md:grid-cols-12 gap-7 items-center">
+          <div className="md:col-span-7 space-y-4">
+            <p className="text-xs font-semibold tracking-wide text-[#396142]">
+              {summary.stageLabel}
+              {activeProfile.babyName ? ` · ${activeProfile.babyName}` : ''}
+            </p>
+            <h1 className="font-display text-4xl sm:text-5xl font-medium text-[#35252B] tracking-tight tabular-nums leading-[1.06]">
+              {summary.weeksPostpartum < 12
+                ? `Week ${summary.weeksPostpartum}, day ${summary.daysPostpartum}`
+                : `${summary.monthsPostpartum} months postpartum`}
+            </h1>
+            <p className="text-sm sm:text-base text-[#465C4B] max-w-xl leading-relaxed">
+              {summary.recoveryNote}
+            </p>
+            <div className="flex flex-wrap gap-3 pt-1">
+              <Button
+                variant="outline"
+                size="sm"
+                className="bg-white/90"
+                onClick={() => {
+                  setDeliveryDate(activeProfile.deliveryDate);
+                  setDeliveryType(activeProfile.deliveryType);
+                  setBabyName(activeProfile.babyName ?? '');
+                  setProfileNotes(activeProfile.notes ?? '');
+                  setSetupOpen(true);
+                }}
+              >
+                Update details
+              </Button>
+            </div>
+          </div>
+          <div className="md:col-span-5 flex justify-center md:justify-end">
+            <div className="w-full max-w-[290px] aspect-[4/3] overflow-hidden rounded-[1.75rem] border border-white bg-[#FFF9F6] shadow-md">
+              <img
+                src="/src/assets/images/illust_postpartum_embrace_1798477711964.jpg"
+                alt="Editorial illustration of mother cradling newborn baby surrounded by sage eucalyptus"
+                referrerPolicy="no-referrer"
+                className="h-full w-full object-cover"
+              />
+            </div>
+          </div>
         </div>
-        <Button
-          variant="outline"
-          onClick={() => {
-            setDeliveryDate(activeProfile.deliveryDate);
-            setDeliveryType(activeProfile.deliveryType);
-            setBabyName(activeProfile.babyName ?? '');
-            setProfileNotes(activeProfile.notes ?? '');
-            setSetupOpen(true);
-          }}
-        >
-          Update details
-        </Button>
-      </div>
+      </section>
 
       {/* Main Split */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <Card className="lg:col-span-7">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#EFEAE4]">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#E7EFE7]">
             <div>
-              <h2 className="font-display text-xl font-medium text-[#262321]">Recovery journal</h2>
-              <p className="text-xs text-[#68625C] mt-0.5">Physical healing, rest, mood, and milestones.</p>
+              <h2 className="font-display text-2xl font-medium text-[#35252B]">Recovery journal</h2>
+              <p className="text-xs text-[#88747D] mt-0.5">
+                Physical healing, rest, emotional wellness, and sweet milestones.
+              </p>
             </div>
             <Input
               type="date"
@@ -404,10 +438,10 @@ export const PostpartumModule: React.FC<PostpartumModuleProps> = ({
                           prev.includes(sym) ? prev.filter((x) => x !== sym) : [...prev, sym],
                         )
                       }
-                      className={`min-h-[36px] px-3 rounded-xl text-xs border transition-colors cursor-pointer whitespace-nowrap ${
+                      className={`min-h-[38px] px-3.5 rounded-2xl text-xs font-medium border transition-all cursor-pointer whitespace-nowrap ${
                         active
-                          ? 'border-[#4E7261] bg-[#EBF2EE] text-[#2F4D3F]'
-                          : 'border-[#E8E1D9] bg-[#FAF8F5] text-[#5A544E] hover:bg-[#F3EFEA]'
+                          ? 'border-[#4E7A58] bg-[#DDEBDD] text-[#2B4E33] shadow-xs'
+                          : 'border-[#E6EFE6] bg-[#F8FBF8] text-[#56665A] hover:bg-[#DDEBDD]/60'
                       }`}
                     >
                       {sym}
@@ -425,7 +459,7 @@ export const PostpartumModule: React.FC<PostpartumModuleProps> = ({
                 id="rec-emo"
                 value={emotionalNotes}
                 onChange={(e) => setEmotionalNotes(e.target.value)}
-                placeholder="How are you really feeling today? What support would help most?"
+                placeholder="How are you really feeling today? What support would bring you ease?"
               />
             </div>
 
@@ -437,7 +471,7 @@ export const PostpartumModule: React.FC<PostpartumModuleProps> = ({
                 id="rec-ms"
                 value={milestoneNote}
                 onChange={(e) => setMilestoneNote(e.target.value)}
-                placeholder="e.g., First walk around the block, baby's first smile..."
+                placeholder="e.g., First slow walk outside, baby's first smile..."
               />
             </div>
 
@@ -453,8 +487,17 @@ export const PostpartumModule: React.FC<PostpartumModuleProps> = ({
         <div className="lg:col-span-5 space-y-6">
           <Card className="space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="font-display text-xl font-medium text-[#262321]">Feeding log</h2>
-              <span className="text-xs text-[#4E7261] tabular-nums">{todayFeeds.length} today</span>
+              <div className="flex items-center gap-3">
+                <TintedIconBox tone="rose" className="h-10 w-10 rounded-xl">
+                  <Baby className="w-4 h-4" />
+                </TintedIconBox>
+                <div>
+                  <h2 className="font-display text-xl font-medium text-[#35252B]">Feeding log</h2>
+                  <p className="text-xs font-medium text-[#D94B70] tabular-nums">
+                    {todayFeeds.length} {todayFeeds.length === 1 ? 'session' : 'sessions'} today
+                  </p>
+                </div>
+              </div>
             </div>
 
             <form
@@ -528,12 +571,15 @@ export const PostpartumModule: React.FC<PostpartumModuleProps> = ({
             </form>
 
             {recentFeeds.length > 0 && (
-              <div className="divide-y divide-[#EFEAE4] pt-2">
+              <div className="space-y-2 pt-2">
                 {recentFeeds.map((f) => (
-                  <div key={f.id} className="flex items-center justify-between py-2.5 text-sm">
+                  <div
+                    key={f.id}
+                    className="flex items-center justify-between rounded-2xl border border-[#F3DFE6] bg-[#FFF9F6] px-4 py-2.5 text-sm"
+                  >
                     <div className="min-w-0">
-                      <p className="font-medium text-[#262321]">{FEEDING_LABELS[f.feedingType]}</p>
-                      <p className="text-xs text-[#68625C] tabular-nums">
+                      <p className="font-semibold text-[#35252B]">{FEEDING_LABELS[f.feedingType]}</p>
+                      <p className="text-xs text-[#88747D] tabular-nums">
                         {format(new Date(f.loggedAt), 'MMM d, h:mm a')}
                         {f.durationMinutes ? ` · ${f.durationMinutes} min` : ''}
                         {f.amountMl ? ` · ${f.amountMl} ml` : ''}
@@ -543,7 +589,7 @@ export const PostpartumModule: React.FC<PostpartumModuleProps> = ({
                       type="button"
                       aria-label="Delete feeding"
                       onClick={() => void onDeleteFeeding(f.id)}
-                      className="p-1.5 text-[#8C847C] hover:text-[#B43D44] cursor-pointer"
+                      className="p-1.5 text-[#A8929B] hover:text-[#B83257] cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -555,24 +601,48 @@ export const PostpartumModule: React.FC<PostpartumModuleProps> = ({
 
           {chartData.length >= 2 && (
             <Card>
-              <h3 className="font-display text-lg font-medium text-[#262321]">Mood &amp; sleep trends</h3>
-              <p className="text-xs text-[#68625C] mt-0.5 mb-3">Recent logged nights and mood ratings (1–5).</p>
-              <div className="h-44 w-full">
+              <div className="flex items-center gap-3 mb-3">
+                <TintedIconBox tone="sage" className="h-9 w-9 rounded-xl">
+                  <Moon className="w-4 h-4" />
+                </TintedIconBox>
+                <div>
+                  <h3 className="font-display text-xl font-medium text-[#35252B]">
+                    Mood &amp; sleep trends
+                  </h3>
+                  <p className="text-xs text-[#88747D]">Recent nights and mood ratings (1–5).</p>
+                </div>
+              </div>
+              <div className="h-48 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={chartData} margin={{ top: 8, right: 8, left: -24, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#EFEAE4" vertical={false} />
-                    <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#7E766E' }} axisLine={false} tickLine={false} />
-                    <YAxis tick={{ fontSize: 11, fill: '#7E766E' }} axisLine={false} tickLine={false} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E7EFE7" vertical={false} />
+                    <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#88747D' }} axisLine={false} tickLine={false} />
+                    <YAxis tick={{ fontSize: 11, fill: '#88747D' }} axisLine={false} tickLine={false} />
                     <Tooltip
                       contentStyle={{
                         backgroundColor: '#FFFFFF',
-                        border: '1px solid #E8E1D9',
-                        borderRadius: '12px',
+                        border: '1px solid #E3EDE3',
+                        borderRadius: '16px',
+                        boxShadow: '0 10px 24px -10px rgba(57, 97, 66, 0.18)',
                         fontSize: '12px',
                       }}
                     />
-                    <Line type="monotone" dataKey="sleep" name="Sleep (hrs)" stroke="#4E7261" strokeWidth={2} dot={{ r: 3 }} />
-                    <Line type="monotone" dataKey="mood" name="Mood (1–5)" stroke="#6D5B8A" strokeWidth={2} dot={{ r: 3 }} />
+                    <Line
+                      type="monotone"
+                      dataKey="sleep"
+                      name="Sleep (hrs)"
+                      stroke="#4E7A58"
+                      strokeWidth={2.5}
+                      dot={{ r: 3.5, fill: '#4E7A58' }}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="mood"
+                      name="Mood (1–5)"
+                      stroke="#7A5FA6"
+                      strokeWidth={2.5}
+                      dot={{ r: 3.5, fill: '#7A5FA6' }}
+                    />
                   </LineChart>
                 </ResponsiveContainer>
               </div>

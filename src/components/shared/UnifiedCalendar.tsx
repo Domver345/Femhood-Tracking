@@ -10,14 +10,14 @@ import {
   startOfWeek,
   subMonths,
 } from 'date-fns';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { Baby, CalendarCheck, ChevronLeft, ChevronRight, Droplets, Flower2, Sparkles } from 'lucide-react';
 import {
   calculateCyclePrediction,
   formatReadableDate,
   todayISODate,
 } from '../../lib/health-calculations.ts';
 import type { BootstrapPayload } from '../../lib/types.ts';
-import { Button, Card, MedicalNote } from '../ui/primitives.tsx';
+import { Button, Card, MedicalNote, TintedIconBox } from '../ui/primitives.tsx';
 
 interface UnifiedCalendarProps {
   data: BootstrapPayload;
@@ -94,29 +94,41 @@ export const UnifiedCalendar: React.FC<UnifiedCalendarProps> = ({ data, onJumpTo
   const today = todayISODate();
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+    <div className="space-y-7">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 rounded-[2rem] bg-rose-hero border border-[#F3CBD7] p-6 sm:p-7 shadow-wellness">
         <div>
-          <p className="text-xs text-[#68625C] mb-1">Unified timeline · All modules</p>
-          <h1 className="font-display text-3xl font-medium text-[#262321] tracking-tight">
+          <p className="text-xs font-semibold text-[#B83257] mb-1">Unified timeline · All chapters</p>
+          <h1 className="font-display text-3xl sm:text-4xl font-medium text-[#35252B] tracking-tight">
             Calendar
           </h1>
-          <p className="mt-1 text-sm text-[#68625C]">
-            View logged cycles, estimated fertile windows, appointments, milestones, and journal notes together.
+          <p className="mt-1 text-sm text-[#6A4E58]">
+            Logged periods, blush forecasts, fertile windows, appointments, and journal reflections together.
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="icon" aria-label="Previous month" onClick={() => setMonthCursor(subMonths(monthCursor, 1))}>
+        <div className="flex items-center gap-2 shrink-0">
+          <Button
+            variant="outline"
+            size="icon"
+            className="bg-white/90"
+            aria-label="Previous month"
+            onClick={() => setMonthCursor(subMonths(monthCursor, 1))}
+          >
             <ChevronLeft className="w-4 h-4" />
           </Button>
-          <span className="min-w-[140px] text-center font-display text-base font-medium text-[#262321]">
+          <span className="min-w-[146px] text-center font-display text-lg font-medium text-[#35252B]">
             {format(monthCursor, 'MMMM yyyy')}
           </span>
-          <Button variant="outline" size="icon" aria-label="Next month" onClick={() => setMonthCursor(addMonths(monthCursor, 1))}>
+          <Button
+            variant="outline"
+            size="icon"
+            className="bg-white/90"
+            aria-label="Next month"
+            onClick={() => setMonthCursor(addMonths(monthCursor, 1))}
+          >
             <ChevronRight className="w-4 h-4" />
           </Button>
           <Button
-            variant="secondary"
+            variant="primary"
             size="sm"
             onClick={() => {
               setMonthCursor(new Date());
@@ -130,14 +142,14 @@ export const UnifiedCalendar: React.FC<UnifiedCalendarProps> = ({ data, onJumpTo
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <Card className="lg:col-span-8 p-4 sm:p-6">
-          <div className="grid grid-cols-7 mb-2 text-center text-xs font-medium text-[#8C847C]">
+          <div className="grid grid-cols-7 mb-2 text-center text-xs font-semibold text-[#88747D]">
             {WEEKDAYS.map((day) => (
               <div key={day} className="py-2">
                 {day}
               </div>
             ))}
           </div>
-          <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
+          <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
             {days.map((day) => {
               const iso = format(day, 'yyyy-MM-dd');
               const inMonth = isSameMonth(day, monthCursor);
@@ -145,40 +157,71 @@ export const UnifiedCalendar: React.FC<UnifiedCalendarProps> = ({ data, onJumpTo
               const isToday = iso === today;
               const m = getDateMarkers(iso);
 
-              let bg = 'bg-white hover:bg-[#FAF8F5]';
-              if (m.isLoggedPeriod) bg = 'bg-[#F7ECEE]';
-              else if (m.isPredictedPeriod) bg = 'bg-[#FAF2F3] border-dashed border-[#DDB6BC]';
-              else if (m.isFertile) bg = 'bg-[#EBF2EE]';
-              if (!inMonth) bg = 'bg-transparent opacity-45';
+              let bg = 'bg-[#FFFDFC] hover:bg-[#FFF1F4]';
+              let numColor = 'text-[#35252B]';
+              let borderStyle = 'border-[#F2E3E8]';
+
+              if (m.isLoggedPeriod) {
+                bg = 'bg-gradient-to-br from-[#D94B70] to-[#B83257]';
+                numColor = 'text-white';
+                borderStyle = 'border-[#B83257]';
+              } else if (m.isPredictedPeriod) {
+                bg = 'bg-[#FFF1F4]';
+                numColor = 'text-[#B83257]';
+                borderStyle = 'border-dashed border-[#E89EB4]';
+              } else if (m.isFertile) {
+                bg = 'bg-[#DDEBDD]/75';
+                numColor = 'text-[#2D5035]';
+                borderStyle = 'border-[#C6DFC6]';
+              } else if (m.isOvulation || m.isDueDate) {
+                bg = 'bg-[#EAE3F8]';
+                numColor = 'text-[#4C366E]';
+                borderStyle = 'border-[#D7CBEF]';
+              }
+
+              if (!inMonth) {
+                bg = 'bg-transparent opacity-35';
+                numColor = 'text-[#88747D]';
+                borderStyle = 'border-transparent';
+              }
 
               return (
                 <button
                   key={iso}
                   type="button"
                   onClick={() => setSelectedDate(iso)}
-                  className={`min-h-[52px] sm:min-h-[68px] rounded-xl border p-1.5 sm:p-2 flex flex-col items-start justify-between transition-colors cursor-pointer ${bg} ${
+                  className={`min-h-[54px] sm:min-h-[70px] rounded-2xl border p-1.5 sm:p-2.5 flex flex-col items-start justify-between transition-all cursor-pointer ${bg} ${borderStyle} ${
                     isSelected
-                      ? 'border-[#262321] ring-1 ring-[#262321]'
-                      : isToday
-                        ? 'border-[#A85862]'
-                        : 'border-[#EFEAE4]'
+                      ? 'ring-2 ring-[#35252B] ring-offset-1'
+                      : isToday && !m.isLoggedPeriod
+                        ? 'ring-2 ring-[#D94B70]/65'
+                        : ''
                   }`}
                 >
-                  <span
-                    className={`text-xs font-medium tabular-nums ${
-                      isToday ? 'text-[#A85862] font-semibold' : 'text-[#262321]'
-                    }`}
-                  >
+                  <span className={`text-xs font-semibold tabular-nums ${numColor}`}>
                     {format(day, 'd')}
                   </span>
                   <div className="flex flex-wrap gap-1 w-full">
-                    {m.isOvulation && <span className="h-1.5 w-1.5 rounded-full bg-[#6D5B8A]" title="Est. ovulation" />}
-                    {m.hasAppointment && <span className="h-1.5 w-1.5 rounded-full bg-[#B86F4C]" title="Appointment" />}
+                    {m.isOvulation && (
+                      <span
+                        className={`h-2 w-2 rounded-full ${m.isLoggedPeriod ? 'bg-white' : 'bg-[#7A5FA6]'}`}
+                        title="Est. ovulation"
+                      />
+                    )}
+                    {m.hasAppointment && (
+                      <span
+                        className={`h-2 w-2 rounded-full ${m.isLoggedPeriod ? 'bg-[#FCE4EB]' : 'bg-[#D94B70]'}`}
+                        title="Appointment"
+                      />
+                    )}
                     {(m.hasJournal || m.hasDailyLog || m.hasRecovery) && (
-                      <span className="h-1.5 w-1.5 rounded-full bg-[#262321]" title="Entry logged" />
+                      <span
+                        className={`h-1.5 w-1.5 rounded-full ${m.isLoggedPeriod ? 'bg-white/80' : 'bg-[#35252B]'}`}
+                        title="Entry logged"
+                      />
                     )}
                     {(m.isDueDate || m.hasMilestone) && (
-                      <span className="h-1.5 w-1.5 rounded-full bg-[#6D5B8A]" title="Pregnancy milestone" />
+                      <span className="h-2 w-2 rounded-full bg-[#5E4686]" title="Milestone" />
                     )}
                   </div>
                 </button>
@@ -186,51 +229,82 @@ export const UnifiedCalendar: React.FC<UnifiedCalendarProps> = ({ data, onJumpTo
             })}
           </div>
 
-          <div className="mt-5 pt-4 border-t border-[#EFEAE4] flex flex-wrap gap-x-5 gap-y-2 text-xs text-[#68625C]">
-            <span>Rose fill · Period</span>
-            <span>Dashed rose · Est. period</span>
-            <span>Sage fill · Est. fertile window</span>
-            <span>Lavender mark · Ovulation / Due date</span>
-            <span>Peach mark · Appointment</span>
+          <div className="mt-5 pt-4 border-t border-[#F4E3E9] flex flex-wrap gap-x-5 gap-y-2 text-xs text-[#6D5A63]">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-3 w-3 rounded-md bg-gradient-to-br from-[#D94B70] to-[#B83257]" />
+              Logged period
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-3 w-3 rounded-md bg-[#FFF1F4] border border-dashed border-[#E89EB4]" />
+              Est. period
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-3 w-3 rounded-md bg-[#DDEBDD]" />
+              Est. fertile window
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-full bg-[#7A5FA6]" />
+              Ovulation / Due date
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-full bg-[#D94B70]" />
+              Appointment
+            </span>
           </div>
         </Card>
 
-        <Card className="lg:col-span-4 space-y-4">
-          <div className="border-b border-[#EFEAE4] pb-3">
-            <p className="text-xs text-[#68625C]">Selected date</p>
-            <h2 className="font-display text-xl font-medium text-[#262321] tabular-nums">
-              {formatReadableDate(selectedDate, 'EEEE, MMM d, yyyy')}
+        <Card className="lg:col-span-4 space-y-5">
+          <div className="border-b border-[#F4E3E9] pb-3.5">
+            <p className="text-xs font-semibold text-[#D94B70]">Selected day</p>
+            <h2 className="font-display text-2xl font-medium text-[#35252B] tabular-nums mt-0.5">
+              {formatReadableDate(selectedDate, 'EEEE, MMM d')}
             </h2>
+            <p className="text-xs text-[#88747D] tabular-nums">{formatReadableDate(selectedDate, 'yyyy')}</p>
           </div>
 
-          <div className="space-y-4 text-sm">
+          <div className="space-y-3 text-sm">
             {selectedDetails.markers.isLoggedPeriod && (
-              <p className="text-[#7D363F] font-medium">Logged period day</p>
+              <div className="flex items-center gap-3 rounded-2xl bg-[#FCE4EB] px-3.5 py-2.5 text-[#B83257] font-semibold">
+                <Droplets className="w-4 h-4 shrink-0" />
+                <span>Logged period day</span>
+              </div>
             )}
             {!selectedDetails.markers.isLoggedPeriod && selectedDetails.markers.isPredictedPeriod && (
-              <p className="text-[#A85862]">Estimated period window</p>
+              <div className="flex items-center gap-3 rounded-2xl bg-[#FFF1F4] border border-dashed border-[#E89EB4] px-3.5 py-2.5 text-[#B83257]">
+                <Droplets className="w-4 h-4 shrink-0" />
+                <span>Estimated period window</span>
+              </div>
             )}
             {selectedDetails.markers.isOvulation && (
-              <p className="text-[#6D5B8A]">Estimated ovulation day</p>
+              <div className="flex items-center gap-3 rounded-2xl bg-[#EAE3F8] px-3.5 py-2.5 text-[#5E4686] font-medium">
+                <Sparkles className="w-4 h-4 shrink-0" />
+                <span>Estimated ovulation day</span>
+              </div>
             )}
             {selectedDetails.markers.isFertile && !selectedDetails.markers.isOvulation && (
-              <p className="text-[#4E7261]">Estimated fertile window</p>
+              <div className="flex items-center gap-3 rounded-2xl bg-[#DDEBDD]/80 px-3.5 py-2.5 text-[#396142] font-medium">
+                <Flower2 className="w-4 h-4 shrink-0" />
+                <span>Estimated fertile window</span>
+              </div>
             )}
             {selectedDetails.markers.isDueDate && (
-              <p className="text-[#6D5B8A] font-medium">Estimated pregnancy due date</p>
+              <div className="flex items-center gap-3 rounded-2xl bg-[#EAE3F8] px-3.5 py-2.5 text-[#5E4686] font-semibold">
+                <Baby className="w-4 h-4 shrink-0" />
+                <span>Estimated due date</span>
+              </div>
             )}
 
             {selectedDetails.dayLog && (
-              <div className="pt-2 border-t border-[#EFEAE4]">
-                <p className="text-xs text-[#68625C] mb-1">Daily check-in</p>
-                <p className="text-[#262321]">Flow: {selectedDetails.dayLog.flowLevel}</p>
+              <div className="rounded-2xl border border-[#F2DFE6] bg-[#FFF9F6] p-3.5">
+                <p className="text-xs font-semibold text-[#D94B70] mb-1">Daily check-in</p>
+                <p className="text-[#35252B] font-medium">Flow: {selectedDetails.dayLog.flowLevel}</p>
                 {selectedDetails.dayLog.symptoms.length > 0 && (
-                  <p className="text-xs text-[#5A544E] mt-1">
+                  <p className="text-xs text-[#6D5A63] mt-1">
                     Symptoms: {selectedDetails.dayLog.symptoms.join(', ')}
                   </p>
                 )}
                 {selectedDetails.dayLog.moods.length > 0 && (
-                  <p className="text-xs text-[#5A544E] mt-1">
+                  <p className="text-xs text-[#6D5A63] mt-1">
                     Moods: {selectedDetails.dayLog.moods.join(', ')}
                   </p>
                 )}
@@ -238,14 +312,14 @@ export const UnifiedCalendar: React.FC<UnifiedCalendarProps> = ({ data, onJumpTo
             )}
 
             {selectedDetails.dayRecovery && (
-              <div className="pt-2 border-t border-[#EFEAE4]">
-                <p className="text-xs text-[#4E7261] mb-1">Postpartum recovery</p>
-                <p className="text-xs text-[#5A544E]">
+              <div className="rounded-2xl border border-[#D4E4D4] bg-[#F4FAF4] p-3.5">
+                <p className="text-xs font-semibold text-[#396142] mb-1">Postpartum recovery</p>
+                <p className="text-xs text-[#465C4B]">
                   Mood {selectedDetails.dayRecovery.moodRating ?? '—'}/5 · Sleep{' '}
                   {selectedDetails.dayRecovery.sleepHours ?? '—'} hrs
                 </p>
                 {selectedDetails.dayRecovery.milestoneNote && (
-                  <p className="text-xs text-[#262321] mt-1">
+                  <p className="text-xs text-[#35252B] mt-1">
                     {selectedDetails.dayRecovery.milestoneNote}
                   </p>
                 )}
@@ -253,36 +327,39 @@ export const UnifiedCalendar: React.FC<UnifiedCalendarProps> = ({ data, onJumpTo
             )}
 
             {selectedDetails.dayFeeds.length > 0 && (
-              <div className="pt-2 border-t border-[#EFEAE4]">
-                <p className="text-xs text-[#68625C] tabular-nums">
-                  {selectedDetails.dayFeeds.length} feeding session(s) logged
-                </p>
+              <div className="rounded-2xl border border-[#F2DFE6] bg-[#FFF9F6] p-3.5 text-xs text-[#6D5A63] tabular-nums">
+                {selectedDetails.dayFeeds.length} feeding session(s) logged
               </div>
             )}
 
             {selectedDetails.dayMilestones.map((ms) => (
-              <div key={ms.id} className="pt-2 border-t border-[#EFEAE4]">
-                <p className="text-xs text-[#6D5B8A]">Milestone</p>
-                <p className="font-medium text-[#262321]">{ms.title}</p>
+              <div key={ms.id} className="rounded-2xl border border-[#DFD5F2] bg-[#F7F3FC] p-3.5">
+                <p className="text-xs font-semibold text-[#5E4686]">Milestone</p>
+                <p className="font-semibold text-[#35252B]">{ms.title}</p>
               </div>
             ))}
 
             {selectedDetails.dayAppointments.map((appt) => (
-              <div key={appt.id} className="pt-2 border-t border-[#EFEAE4]">
-                <p className="text-xs text-[#B86F4C]">
-                  Appointment {appt.appointmentTime ? `· ${appt.appointmentTime}` : ''}
-                </p>
-                <p className="font-medium text-[#262321]">{appt.title}</p>
-                {appt.providerName && (
-                  <p className="text-xs text-[#68625C]">{appt.providerName}</p>
-                )}
+              <div key={appt.id} className="rounded-2xl border border-[#F3CBD7] bg-[#FFF1F4] p-3.5 flex gap-3 items-start">
+                <TintedIconBox tone="rose" className="h-8 w-8 rounded-xl bg-white">
+                  <CalendarCheck className="w-4 h-4" />
+                </TintedIconBox>
+                <div>
+                  <p className="text-xs font-semibold text-[#B83257]">
+                    Appointment {appt.appointmentTime ? `· ${appt.appointmentTime}` : ''}
+                  </p>
+                  <p className="font-semibold text-[#35252B]">{appt.title}</p>
+                  {appt.providerName && (
+                    <p className="text-xs text-[#88747D]">{appt.providerName}</p>
+                  )}
+                </div>
               </div>
             ))}
 
             {selectedDetails.dayJournal.map((j) => (
-              <div key={j.id} className="pt-2 border-t border-[#EFEAE4]">
-                <p className="text-xs text-[#68625C]">Journal entry</p>
-                <p className="font-medium text-[#262321]">{j.title}</p>
+              <div key={j.id} className="rounded-2xl border border-[#F2DFE6] bg-[#FFF9F6] p-3.5">
+                <p className="text-xs font-semibold text-[#88747D]">Journal entry</p>
+                <p className="font-semibold text-[#35252B]">{j.title}</p>
               </div>
             ))}
 
@@ -293,20 +370,20 @@ export const UnifiedCalendar: React.FC<UnifiedCalendarProps> = ({ data, onJumpTo
               selectedDetails.dayMilestones.length === 0 &&
               selectedDetails.dayFeeds.length === 0 &&
               !selectedDetails.markers.isLoggedPeriod && (
-                <p className="text-xs text-[#7E766E]">No personal records logged on this date.</p>
+                <p className="text-xs text-[#88747D] py-3">
+                  A quiet day — no personal records logged on this date yet.
+                </p>
               )}
           </div>
 
-          <div className="pt-3 border-t border-[#EFEAE4]">
-            <Button variant="secondary" size="sm" className="w-full" onClick={onJumpToCare}>
-              Manage appointments &amp; reminders
-            </Button>
-          </div>
+          <Button variant="secondary" size="sm" className="w-full" onClick={onJumpToCare}>
+            Manage appointments &amp; reminders
+          </Button>
         </Card>
       </div>
 
       <MedicalNote>
-        Estimated period and fertile windows appear as gentle forecasts for planning only.
+        Estimated period and fertile windows appear in soft blush and sage tones for planning only.
       </MedicalNote>
     </div>
   );

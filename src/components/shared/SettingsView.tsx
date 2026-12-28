@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { Download, LogOut, Trash2 } from 'lucide-react';
+import { Download, Library, LogOut, ShieldCheck, Trash2, User } from 'lucide-react';
 import { toast } from 'sonner';
 import type { HealthModule } from '../../lib/health-calculations.ts';
 import type { BootstrapPayload } from '../../lib/types.ts';
 import { PWAInstallButton } from '../PWAInstall.tsx';
-import { Button, Card, Dialog, FieldLabel, Input, Select } from '../ui/primitives.tsx';
+import { Button, Card, Dialog, FieldLabel, Input, Select, TintedIconBox } from '../ui/primitives.tsx';
 
 interface SettingsViewProps {
   data: BootstrapPayload;
@@ -41,19 +41,22 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [deleting, setDeleting] = useState(false);
 
   return (
-    <div className="space-y-8 max-w-3xl">
-      <div>
-        <p className="text-xs text-[#68625C] mb-1">Account · Privacy &amp; data control</p>
-        <h1 className="font-display text-3xl font-medium text-[#262321] tracking-tight">
-          Settings
-        </h1>
-        <p className="mt-1 text-sm text-[#68625C]">
-          Signed in as {data.user.email}
-        </p>
+    <div className="space-y-7 max-w-3xl">
+      <div className="rounded-[2rem] bg-gradient-to-r from-[#FFF1F4] via-[#FFF9F6] to-[#EAE3F8]/60 border border-[#F2DFE6] p-6 sm:p-7 shadow-wellness flex items-center gap-4">
+        <TintedIconBox tone="rose" className="h-12 w-12 rounded-2xl bg-white shadow-sm">
+          <User className="w-5 h-5" />
+        </TintedIconBox>
+        <div>
+          <p className="text-xs font-semibold text-[#D94B70]">Account · Privacy &amp; preferences</p>
+          <h1 className="font-display text-3xl sm:text-4xl font-medium text-[#35252B] tracking-tight">
+            Settings
+          </h1>
+          <p className="text-sm text-[#88747D] mt-0.5">{data.user.email}</p>
+        </div>
       </div>
 
       <Card>
-        <h2 className="font-display text-xl font-medium text-[#262321] mb-4">Profile &amp; defaults</h2>
+        <h2 className="font-display text-2xl font-medium text-[#35252B] mb-5">Profile &amp; defaults</h2>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -144,9 +147,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       </Card>
 
       <Card className="space-y-4">
-        <h2 className="font-display text-xl font-medium text-[#262321]">Your records &amp; privacy</h2>
-        <p className="text-sm text-[#5A544E] leading-relaxed">
-          Switching modules never deletes historical records. You can download a complete JSON copy of
+        <div className="flex items-center gap-3">
+          <TintedIconBox tone="sage" className="h-10 w-10 rounded-xl">
+            <ShieldCheck className="w-5 h-5" />
+          </TintedIconBox>
+          <h2 className="font-display text-2xl font-medium text-[#35252B]">Your records &amp; privacy</h2>
+        </div>
+        <p className="text-sm text-[#6D5A63] leading-relaxed">
+          Switching modules never deletes historical records. Download a complete JSON copy of
           every cycle, pregnancy log, postpartum entry, appointment, reminder, and journal note at any time.
         </p>
 
@@ -167,6 +175,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <PWAInstallButton />
           {onOpenResources && (
             <Button variant="outline" onClick={onOpenResources} className="lg:hidden">
+              <Library className="w-4 h-4" />
               <span>Educational library</span>
             </Button>
           )}
@@ -177,9 +186,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
       </Card>
 
-      <Card className="border-[#E8C5C9] bg-[#FCF7F7] space-y-3">
-        <h2 className="font-display text-xl font-medium text-[#7D363F]">Permanent data deletion</h2>
-        <p className="text-sm text-[#684C50] leading-relaxed">
+      <Card className="border-[#F2C3D1] bg-gradient-to-br from-[#FFF1F4] to-white space-y-3">
+        <h2 className="font-display text-2xl font-medium text-[#B83257]">Permanent data deletion</h2>
+        <p className="text-sm text-[#7A5460] leading-relaxed">
           Deleting your account permanently removes all menstrual, pregnancy, postpartum, appointment,
           reminder, and journal records from the database. This action cannot be undone.
         </p>

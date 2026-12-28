@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { addDays, subDays } from 'date-fns';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import { todayISODate, toISODate, type HealthModule } from '../lib/health-calculations.ts';
-import { Button, Card, FieldLabel, Input, Select } from './ui/primitives.tsx';
+import { Button, Card, FieldLabel, Input, MedicalNote, Select } from './ui/primitives.tsx';
 
 export interface OnboardingPayload {
   displayName: string;
@@ -29,28 +29,32 @@ const MODULE_OPTIONS: Array<{
   title: string;
   subtitle: string;
   image: string;
-  activeBorder: string;
+  activeClass: string;
+  checkBg: string;
 }> = [
   {
     id: 'menstrual',
     title: 'Menstrual Cycle',
     subtitle: 'Track periods, symptoms, moods, and cycle patterns',
-    image: '/src/assets/images/stage_menstrual_calm_1797776800305.jpg',
-    activeBorder: 'border-[#A85862] bg-[#F7ECEE]/50',
+    image: '/src/assets/images/illust_menstrual_cycle_1798477709419.jpg',
+    activeClass: 'border-[#D94B70] bg-gradient-to-r from-[#FFF1F4] to-[#FCE4EB]/70 shadow-sm',
+    checkBg: 'border-[#D94B70] bg-[#D94B70] text-white',
   },
   {
     id: 'pregnancy',
     title: 'Pregnancy',
-    subtitle: 'Follow gestational weeks, due date estimates, and prenatal visits',
-    image: '/src/assets/images/stage_pregnancy_nurture_1797776800298.jpg',
-    activeBorder: 'border-[#6D5B8A] bg-[#F1EEF6]/50',
+    subtitle: 'Follow gestational weeks, due date estimates, and milestones',
+    image: '/src/assets/images/illust_pregnancy_bloom_1798477710133.jpg',
+    activeClass: 'border-[#7A5FA6] bg-gradient-to-r from-[#F7F3FC] to-[#EAE3F8]/80 shadow-sm',
+    checkBg: 'border-[#5E4686] bg-[#5E4686] text-white',
   },
   {
     id: 'postpartum',
     title: 'Postpartum Recovery',
     subtitle: 'Record healing, emotional wellness, feedings, and milestones',
-    image: '/src/assets/images/stage_postpartum_rest_1797776798552.jpg',
-    activeBorder: 'border-[#4E7261] bg-[#EBF2EE]/50',
+    image: '/src/assets/images/illust_postpartum_embrace_1798477711964.jpg',
+    activeClass: 'border-[#4E7A58] bg-gradient-to-r from-[#F3F9F3] to-[#DDEBDD]/80 shadow-sm',
+    checkBg: 'border-[#396142] bg-[#396142] text-white',
   },
 ];
 
@@ -104,19 +108,38 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF8F5] flex flex-col justify-center px-5 py-10">
-      <div className="mx-auto w-full max-w-2xl">
+    <div className="min-h-screen bg-wellness-canvas flex flex-col justify-center px-5 py-10 relative overflow-x-clip">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute top-10 right-10 h-64 w-64 rounded-full bg-[#FCE4EB]/65 blur-3xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute bottom-10 left-10 h-64 w-64 rounded-full bg-[#EAE3F8]/60 blur-3xl"
+      />
+
+      <div className="relative mx-auto w-full max-w-2xl">
         <div className="mb-8 text-center">
-          <p className="text-xs text-[#68625C] mb-2">Step {step} of 2 · Welcome setup</p>
-          <h1 className="font-display text-3xl sm:text-4xl font-medium text-[#262321] tracking-tight">
-            {step === 1 ? 'Personalize your companion' : 'Set your starting baseline'}
+          <div className="mx-auto mb-4 flex w-28 items-center justify-center gap-2">
+            <span className="h-1.5 flex-1 rounded-full bg-gradient-to-r from-[#D94B70] to-[#B83257]" />
+            <span
+              className={`h-1.5 flex-1 rounded-full transition-colors ${
+                step === 2 ? 'bg-gradient-to-r from-[#D94B70] to-[#B83257]' : 'bg-[#F2DFE6]'
+              }`}
+            />
+          </div>
+          <p className="text-xs font-semibold text-[#D94B70] mb-2">
+            Step {step} of 2 · Welcome setup
+          </p>
+          <h1 className="font-display text-3xl sm:text-4xl font-medium text-[#35252B] tracking-tight">
+            {step === 1 ? 'Personalize your sanctuary' : 'Set your gentle baseline'}
           </h1>
-          <p className="mt-2 text-sm text-[#68625C] max-w-md mx-auto">
-            You can switch between Menstrual, Pregnancy, and Postpartum modules anytime without losing records.
+          <p className="mt-2 text-sm text-[#88747D] max-w-md mx-auto">
+            Switch between Menstrual, Pregnancy, and Postpartum modules anytime without losing a single record.
           </p>
         </div>
 
-        <Card className="p-6 sm:p-8">
+        <Card className="p-6 sm:p-8 bg-white/95 backdrop-blur-sm">
           <form onSubmit={(e) => void handleSubmit(e)} className="space-y-6">
             {step === 1 ? (
               <>
@@ -132,8 +155,8 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
                 </div>
 
                 <div>
-                  <p className="text-xs font-medium text-[#5A544E] mb-3">
-                    Which module would you like to start with?
+                  <p className="text-xs font-semibold text-[#5E4952] mb-3">
+                    Which chapter would you like to begin with?
                   </p>
                   <div className="grid grid-cols-1 gap-3">
                     {MODULE_OPTIONS.map((option) => {
@@ -149,31 +172,29 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
                               setPregnancyDate(toISODate(subDays(new Date(), 84)));
                             }
                           }}
-                          className={`flex items-center gap-4 rounded-2xl border p-3.5 text-left transition-colors cursor-pointer ${
+                          className={`flex items-center gap-4 rounded-2xl border p-3.5 text-left transition-all cursor-pointer ${
                             selected
-                              ? option.activeBorder
-                              : 'border-[#E8E1D9] bg-white hover:bg-[#FAF8F5]'
+                              ? option.activeClass
+                              : 'border-[#F2DFE6] bg-[#FFFDFC] hover:bg-[#FFF1F4]/60'
                           }`}
                         >
                           <img
                             src={option.image}
                             alt=""
                             referrerPolicy="no-referrer"
-                            className="h-14 w-16 rounded-xl object-cover shrink-0 border border-[#E8E1D9]"
+                            className="h-16 w-20 rounded-xl object-cover shrink-0 border border-[#F2DFE6] bg-white"
                           />
                           <div className="min-w-0 flex-1">
-                            <p className="font-display text-base font-medium text-[#262321]">
+                            <p className="font-display text-lg font-medium text-[#35252B]">
                               {option.title}
                             </p>
-                            <p className="text-xs text-[#68625C] mt-0.5 leading-relaxed">
+                            <p className="text-xs text-[#88747D] mt-0.5 leading-relaxed">
                               {option.subtitle}
                             </p>
                           </div>
                           <div
-                            className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border ${
-                              selected
-                                ? 'border-[#262321] bg-[#262321] text-white'
-                                : 'border-[#D5CEC5] bg-white'
+                            className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-colors ${
+                              selected ? option.checkBg : 'border-[#DFC9D1] bg-white'
                             }`}
                           >
                             {selected && <Check className="w-3.5 h-3.5" />}
@@ -183,6 +204,12 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
                     })}
                   </div>
                 </div>
+
+                {error && (
+                  <div className="rounded-2xl border border-[#F2C3D1] bg-[#FFF1F4] px-4 py-3 text-sm text-[#B83257]">
+                    {error}
+                  </div>
+                )}
 
                 <div className="flex justify-end pt-2">
                   <Button
@@ -293,7 +320,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
                         id="onboard-baby-nick"
                         value={babyNickname}
                         onChange={(e) => setBabyNickname(e.target.value)}
-                        placeholder="e.g., Little Bean"
+                        placeholder="e.g., Little Rosebud"
                       />
                     </div>
                   </div>
@@ -335,19 +362,19 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
                         id="onboard-baby-name"
                         value={babyName}
                         onChange={(e) => setBabyName(e.target.value)}
-                        placeholder="e.g., Leo"
+                        placeholder="e.g., Aria"
                       />
                     </div>
                   </div>
                 )}
 
-                <p className="text-xs text-[#6E6760] bg-[#FAF8F5] rounded-xl border border-[#E8E1D9] px-4 py-3 leading-relaxed">
+                <MedicalNote>
                   Health forecasts are informational estimates, not medical diagnoses or contraceptive
                   guarantees. Always rely on your healthcare provider for clinical decisions.
-                </p>
+                </MedicalNote>
 
                 {error && (
-                  <div className="rounded-xl border border-[#E5C2C6] bg-[#F7ECEE] px-4 py-3 text-sm text-[#7D363F]">
+                  <div className="rounded-2xl border border-[#F2C3D1] bg-[#FFF1F4] px-4 py-3 text-sm text-[#B83257]">
                     {error}
                   </div>
                 )}
