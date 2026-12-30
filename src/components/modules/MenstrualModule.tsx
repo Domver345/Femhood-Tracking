@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Bar,
   BarChart,
@@ -116,6 +116,9 @@ export const MenstrualModule: React.FC<MenstrualModuleProps> = ({
     ],
   );
   const [selectedPhaseKey, setSelectedPhaseKey] = useState<CyclePhaseKey>(currentPhaseKey);
+  useEffect(() => {
+    setSelectedPhaseKey(currentPhaseKey);
+  }, [currentPhaseKey]);
 
   // Cycle modal state
   const [cycleDialogOpen, setCycleDialogOpen] = useState(false);
@@ -124,6 +127,7 @@ export const MenstrualModule: React.FC<MenstrualModuleProps> = ({
   const [cycleEnd, setCycleEnd] = useState('');
   const [cycleNotes, setCycleNotes] = useState('');
   const [savingCycle, setSavingCycle] = useState(false);
+  const [deletingCycleId, setDeletingCycleId] = useState<number | null>(null);
 
   // Daily check-in state
   const [logDate, setLogDate] = useState(todayISODate());
@@ -163,7 +167,10 @@ export const MenstrualModule: React.FC<MenstrualModuleProps> = ({
 
   const syncLogDate = (nextDate: string) => {
     setLogDate(nextDate);
-    const match = data.dailyLogs.find((l) => l.logDate === nextDate);
+  };
+
+  useEffect(() => {
+    const match = data.dailyLogs.find((l) => l.logDate === logDate);
     setFlowLevel(match?.flowLevel ?? 'none');
     setSymptoms(match?.symptoms ?? []);
     setMoods(match?.moods ?? []);
@@ -173,7 +180,7 @@ export const MenstrualModule: React.FC<MenstrualModuleProps> = ({
     setBasalTempC(match?.basalTempC !== null && match?.basalTempC !== undefined ? String(match.basalTempC) : '');
     setCervicalMucus(match?.cervicalMucus ?? '');
     setLogNotes(match?.notes ?? '');
-  };
+  }, [logDate, data.dailyLogs]);
 
   const openNewCycle = () => {
     setEditingCycle(null);
@@ -753,11 +760,18 @@ export const MenstrualModule: React.FC<MenstrualModuleProps> = ({
                     </button>
                     <button
                       type="button"
+                      disabled={deletingCycleId === c.id}
                       aria-label={`Delete cycle starting ${c.startDate}`}
                       onClick={() => {
-                        void onDeleteCycle(c.id).then(() => toast.success('Cycle deleted.'));
+                        setDeletingCycleId(c.id);
+                        void onDeleteCycle(c.id)
+                          .then(() => toast.success('Cycle deleted.'))
+                          .catch((err) =>
+                            toast.error(err instanceof Error ? err.message : 'Unable to delete cycle.'),
+                          )
+                          .finally(() => setDeletingCycleId(null));
                       }}
-                      className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-xl text-[#A8929B] hover:text-[#B83257] hover:bg-[#FCE4EB] transition-colors cursor-pointer"
+                      className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-xl text-[#A8929B] hover:text-[#B83257] hover:bg-[#FCE4EB] transition-colors cursor-pointer disabled:opacity-50"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>

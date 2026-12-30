@@ -85,6 +85,38 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
       setError('Please enter the name you would like us to use.');
       return;
     }
+    if (step === 1) {
+      setStep(2);
+      return;
+    }
+    if (activeModule === 'menstrual') {
+      if (averageCycleLength < 20 || averageCycleLength > 45) {
+        setError('Typical cycle length should be between 20 and 45 days.');
+        return;
+      }
+      if (averagePeriodLength < 1 || averagePeriodLength > 12) {
+        setError('Typical period length should be between 1 and 12 days.');
+        return;
+      }
+      if (lastPeriodStart && lastPeriodStart > todayISODate()) {
+        setError('Last period start date cannot be in the future.');
+        return;
+      }
+    }
+    if (activeModule === 'pregnancy' && !pregnancyDate) {
+      setError('Please enter a date to calculate your gestational estimate.');
+      return;
+    }
+    if (activeModule === 'postpartum') {
+      if (!deliveryDate) {
+        setError('Please enter your delivery date.');
+        return;
+      }
+      if (deliveryDate > todayISODate()) {
+        setError('Delivery date cannot be in the future.');
+        return;
+      }
+    }
     setSubmitting(true);
     try {
       await onComplete({
@@ -92,7 +124,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
         activeModule,
         averageCycleLength,
         averagePeriodLength,
-        lastPeriodStart: activeModule === 'menstrual' ? lastPeriodStart : undefined,
+        lastPeriodStart: activeModule === 'menstrual' && lastPeriodStart ? lastPeriodStart : undefined,
         pregnancyDatingMethod: activeModule === 'pregnancy' ? pregnancyDatingMethod : undefined,
         pregnancyDate: activeModule === 'pregnancy' ? pregnancyDate : undefined,
         babyNickname: activeModule === 'pregnancy' ? babyNickname.trim() : undefined,

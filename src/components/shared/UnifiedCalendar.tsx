@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   addMonths,
   eachDayOfInterval,
@@ -48,38 +48,41 @@ export const UnifiedCalendar: React.FC<UnifiedCalendarProps> = ({ data, onJumpTo
     return eachDayOfInterval({ start, end });
   }, [monthCursor]);
 
-  const getDateMarkers = (iso: string) => {
-    const isLoggedPeriod = data.cycles.some((c) => {
-      if (c.endDate) return iso >= c.startDate && iso <= c.endDate;
-      return iso === c.startDate;
-    });
-    const isPredictedPeriod = prediction.predictedPeriods.some(
-      (p) => iso >= p.start && iso <= p.end,
-    );
-    const isFertile = prediction.predictedFertileWindows.some(
-      (f) => iso >= f.start && iso <= f.end,
-    );
-    const isOvulation = prediction.predictedOvulations.includes(iso);
-    const hasAppointment = data.appointments.some((a) => a.appointmentDate === iso);
-    const hasJournal = data.journalEntries.some((j) => j.entryDate === iso);
-    const hasDailyLog = data.dailyLogs.some((l) => l.logDate === iso);
-    const isDueDate = data.pregnancies.some((p) => p.estimatedDueDate === iso && p.status === 'active');
-    const hasMilestone = data.pregnancyMilestones.some((m) => m.milestoneDate === iso);
-    const hasRecovery = data.postpartumRecoveryLogs.some((r) => r.logDate === iso);
+  const getDateMarkers = useCallback(
+    (iso: string) => {
+      const isLoggedPeriod = data.cycles.some((c) => {
+        if (c.endDate) return iso >= c.startDate && iso <= c.endDate;
+        return iso === c.startDate;
+      });
+      const isPredictedPeriod = prediction.predictedPeriods.some(
+        (p) => iso >= p.start && iso <= p.end,
+      );
+      const isFertile = prediction.predictedFertileWindows.some(
+        (f) => iso >= f.start && iso <= f.end,
+      );
+      const isOvulation = prediction.predictedOvulations.includes(iso);
+      const hasAppointment = data.appointments.some((a) => a.appointmentDate === iso);
+      const hasJournal = data.journalEntries.some((j) => j.entryDate === iso);
+      const hasDailyLog = data.dailyLogs.some((l) => l.logDate === iso);
+      const isDueDate = data.pregnancies.some((p) => p.estimatedDueDate === iso && p.status === 'active');
+      const hasMilestone = data.pregnancyMilestones.some((m) => m.milestoneDate === iso);
+      const hasRecovery = data.postpartumRecoveryLogs.some((r) => r.logDate === iso);
 
-    return {
-      isLoggedPeriod,
-      isPredictedPeriod,
-      isFertile,
-      isOvulation,
-      hasAppointment,
-      hasJournal,
-      hasDailyLog,
-      isDueDate,
-      hasMilestone,
-      hasRecovery,
-    };
-  };
+      return {
+        isLoggedPeriod,
+        isPredictedPeriod,
+        isFertile,
+        isOvulation,
+        hasAppointment,
+        hasJournal,
+        hasDailyLog,
+        isDueDate,
+        hasMilestone,
+        hasRecovery,
+      };
+    },
+    [data, prediction],
+  );
 
   const selectedDetails = useMemo(() => {
     const markers = getDateMarkers(selectedDate);
@@ -90,7 +93,7 @@ export const UnifiedCalendar: React.FC<UnifiedCalendarProps> = ({ data, onJumpTo
     const dayFeeds = data.feedingLogs.filter((f) => f.logDate === selectedDate);
     const dayRecovery = data.postpartumRecoveryLogs.find((r) => r.logDate === selectedDate);
     return { markers, dayLog, dayAppointments, dayJournal, dayMilestones, dayFeeds, dayRecovery };
-  }, [selectedDate, data, prediction]);
+  }, [selectedDate, data, getDateMarkers]);
 
   const today = todayISODate();
 
@@ -296,31 +299,68 @@ export const UnifiedCalendar: React.FC<UnifiedCalendarProps> = ({ data, onJumpTo
             )}
 
             {selectedDetails.dayLog && (
-              <div className="rounded-2xl border border-[#F2DFE6] bg-[#FFF9F6] p-3.5">
-                <p className="text-xs font-semibold text-[#D94B70] mb-1">Daily check-in</p>
-                <p className="text-[#35252B] font-medium">Flow: {selectedDetails.dayLog.flowLevel}</p>
+              <div className="rounded-2xl border border-[#F2DFE6] bg-[#FFF9F6] p-3.5 space-y-1">
+                <p className="text-xs font-semibold text-[#D94B70]">Daily check-in</p>
+                <p className="text-[#35252B] font-medium capitalize">Flow: {selectedDetails.dayLog.flowLevel}</p>
                 {selectedDetails.dayLog.symptoms.length > 0 && (
-                  <p className="text-xs text-[#6D5A63] mt-1">
+                  <p className="text-xs text-[#6D5A63]">
                     Symptoms: {selectedDetails.dayLog.symptoms.join(', ')}
                   </p>
                 )}
                 {selectedDetails.dayLog.moods.length > 0 && (
-                  <p className="text-xs text-[#6D5A63] mt-1">
+                  <p className="text-xs text-[#6D5A63]">
                     Moods: {selectedDetails.dayLog.moods.join(', ')}
                   </p>
+                )}
+                {(selectedDetails.dayLog.painLevel !== null ||
+                  selectedDetails.dayLog.energyLevel !== null ||
+                  selectedDetails.dayLog.sleepHours !== null ||
+                  selectedDetails.dayLog.basalTempC !== null) && (
+                  <p className="text-xs text-[#6D5A63] tabular-nums">
+                    {[
+                      selectedDetails.dayLog.painLevel !== null ? `Pain ${selectedDetails.dayLog.painLevel}/10` : null,
+                      selectedDetails.dayLog.energyLevel !== null ? `Energy ${selectedDetails.dayLog.energyLevel}/5` : null,
+                      selectedDetails.dayLog.sleepHours !== null ? `Sleep ${selectedDetails.dayLog.sleepHours}h` : null,
+                      selectedDetails.dayLog.basalTempC !== null ? `BBT ${selectedDetails.dayLog.basalTempC}°C` : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </p>
+                )}
+                {selectedDetails.dayLog.cervicalMucus && (
+                  <p className="text-xs text-[#6D5A63] capitalize">
+                    Mucus: {selectedDetails.dayLog.cervicalMucus.replace('_', ' ')}
+                  </p>
+                )}
+                {selectedDetails.dayLog.notes && (
+                  <p className="text-xs text-[#5E4952] pt-0.5">{selectedDetails.dayLog.notes}</p>
                 )}
               </div>
             )}
 
             {selectedDetails.dayRecovery && (
-              <div className="rounded-2xl border border-[#D4E4D4] bg-[#F4FAF4] p-3.5">
-                <p className="text-xs font-semibold text-[#396142] mb-1">Postpartum recovery</p>
-                <p className="text-xs text-[#465C4B]">
-                  Mood {selectedDetails.dayRecovery.moodRating ?? '—'}/5 · Sleep{' '}
+              <div className="rounded-2xl border border-[#D4E4D4] bg-[#F4FAF4] p-3.5 space-y-1">
+                <p className="text-xs font-semibold text-[#396142]">Postpartum recovery</p>
+                <p className="text-xs text-[#465C4B] tabular-nums">
+                  Mood {selectedDetails.dayRecovery.moodRating ?? '—'}/5 · Energy{' '}
+                  {selectedDetails.dayRecovery.energyLevel ?? '—'}/5 · Sleep{' '}
                   {selectedDetails.dayRecovery.sleepHours ?? '—'} hrs
                 </p>
+                {(selectedDetails.dayRecovery.bleedingLevel || selectedDetails.dayRecovery.painLevel !== null) && (
+                  <p className="text-xs text-[#465C4B] capitalize tabular-nums">
+                    {[
+                      selectedDetails.dayRecovery.bleedingLevel ? `Bleeding: ${selectedDetails.dayRecovery.bleedingLevel}` : null,
+                      selectedDetails.dayRecovery.painLevel !== null ? `Pain ${selectedDetails.dayRecovery.painLevel}/10` : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </p>
+                )}
+                {selectedDetails.dayRecovery.emotionalNotes && (
+                  <p className="text-xs text-[#35252B] line-clamp-3">{selectedDetails.dayRecovery.emotionalNotes}</p>
+                )}
                 {selectedDetails.dayRecovery.milestoneNote && (
-                  <p className="text-xs text-[#35252B] mt-1">
+                  <p className="text-xs text-[#2D5035] font-medium">
                     {selectedDetails.dayRecovery.milestoneNote}
                   </p>
                 )}
@@ -337,6 +377,7 @@ export const UnifiedCalendar: React.FC<UnifiedCalendarProps> = ({ data, onJumpTo
               <div key={ms.id} className="rounded-2xl border border-[#DFD5F2] bg-[#F7F3FC] p-3.5">
                 <p className="text-xs font-semibold text-[#5E4686]">Milestone</p>
                 <p className="font-semibold text-[#35252B]">{ms.title}</p>
+                {ms.notes && <p className="text-xs text-[#5E4F73] mt-0.5">{ms.notes}</p>}
               </div>
             ))}
 
@@ -345,14 +386,17 @@ export const UnifiedCalendar: React.FC<UnifiedCalendarProps> = ({ data, onJumpTo
                 <TintedIconBox tone="rose" className="h-8 w-8 rounded-xl bg-white">
                   <CalendarCheck className="w-4 h-4" />
                 </TintedIconBox>
-                <div>
+                <div className="min-w-0">
                   <p className="text-xs font-semibold text-[#B83257]">
                     Appointment {appt.appointmentTime ? `· ${appt.appointmentTime}` : ''}
                   </p>
                   <p className="font-semibold text-[#35252B]">{appt.title}</p>
-                  {appt.providerName && (
-                    <p className="text-xs text-[#88747D]">{appt.providerName}</p>
+                  {(appt.providerName || appt.location) && (
+                    <p className="text-xs text-[#88747D]">
+                      {[appt.providerName, appt.location].filter(Boolean).join(' · ')}
+                    </p>
                   )}
+                  {appt.notes && <p className="text-xs text-[#6D5A63] mt-0.5 line-clamp-2">{appt.notes}</p>}
                 </div>
               </div>
             ))}
@@ -361,6 +405,7 @@ export const UnifiedCalendar: React.FC<UnifiedCalendarProps> = ({ data, onJumpTo
               <div key={j.id} className="rounded-2xl border border-[#F2DFE6] bg-[#FFF9F6] p-3.5">
                 <p className="text-xs font-semibold text-[#88747D]">Journal entry</p>
                 <p className="font-semibold text-[#35252B]">{j.title}</p>
+                <p className="text-xs text-[#6D5A63] mt-0.5 line-clamp-2">{j.content}</p>
               </div>
             ))}
 

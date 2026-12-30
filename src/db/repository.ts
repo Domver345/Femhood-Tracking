@@ -207,77 +207,85 @@ export async function completeUserOnboarding(
   },
 ) {
   try {
-    await db
-      .update(users)
-      .set({
-        displayName: input.displayName,
-        activeModule: input.activeModule,
-        averageCycleLength: input.averageCycleLength,
-        averagePeriodLength: input.averagePeriodLength,
-        onboardingCompleted: true,
-        updatedAt: new Date(),
-      })
-      .where(eq(users.id, userId));
+    let createdCycle = false;
 
-    if (input.lastPeriodStart) {
-      const existing = await db
-        .select()
-        .from(menstrualCycles)
-        .where(
-          and(
-            eq(menstrualCycles.userId, userId),
-            eq(menstrualCycles.startDate, input.lastPeriodStart),
-          ),
-        )
-        .limit(1);
-      if (!existing[0]) {
-        await db.insert(menstrualCycles).values({
-          userId,
-          startDate: input.lastPeriodStart,
-          notes: 'Initial cycle logged during onboarding',
-        });
-        await recalculateUserCycles(userId);
+    await db.transaction(async (tx) => {
+      await tx
+        .update(users)
+        .set({
+          displayName: input.displayName,
+          activeModule: input.activeModule,
+          averageCycleLength: input.averageCycleLength,
+          averagePeriodLength: input.averagePeriodLength,
+          onboardingCompleted: true,
+          updatedAt: new Date(),
+        })
+        .where(eq(users.id, userId));
+
+      if (input.lastPeriodStart) {
+        const existing = await tx
+          .select()
+          .from(menstrualCycles)
+          .where(
+            and(
+              eq(menstrualCycles.userId, userId),
+              eq(menstrualCycles.startDate, input.lastPeriodStart),
+            ),
+          )
+          .limit(1);
+        if (!existing[0]) {
+          await tx.insert(menstrualCycles).values({
+            userId,
+            startDate: input.lastPeriodStart,
+            notes: 'Initial cycle logged during onboarding',
+          });
+          createdCycle = true;
+        }
       }
-    }
 
-    if (input.activeModule === 'pregnancy' && input.pregnancyDate) {
-      const method = input.pregnancyDatingMethod ?? 'lmp';
-      const dates = derivePregnancyDates({
-        datingMethod: method,
-        lmpDate: method === 'lmp' ? input.pregnancyDate : undefined,
-        estimatedDueDate: method === 'edd' ? input.pregnancyDate : undefined,
-        conceptionDate: method === 'conception' ? input.pregnancyDate : undefined,
-      });
+      if (input.activeModule === 'pregnancy' && input.pregnancyDate) {
+        const method = input.pregnancyDatingMethod ?? 'lmp';
+        const dates = derivePregnancyDates({
+          datingMethod: method,
+          lmpDate: method === 'lmp' ? input.pregnancyDate : undefined,
+          estimatedDueDate: method === 'edd' ? input.pregnancyDate : undefined,
+          conceptionDate: method === 'conception' ? input.pregnancyDate : undefined,
+        });
 
-      await db
-        .update(pregnancies)
-        .set({ status: 'completed', updatedAt: new Date() })
-        .where(and(eq(pregnancies.userId, userId), eq(pregnancies.status, 'active')));
+        await tx
+          .update(pregnancies)
+          .set({ status: 'completed', updatedAt: new Date() })
+          .where(and(eq(pregnancies.userId, userId), eq(pregnancies.status, 'active')));
 
-      await db.insert(pregnancies).values({
-        userId,
-        status: 'active',
-        datingMethod: method,
-        lmpDate: dates.lmpDate,
-        conceptionDate: dates.conceptionDate,
-        estimatedDueDate: dates.estimatedDueDate,
-        babyNickname: input.babyNickname || null,
-      });
-    }
+        await tx.insert(pregnancies).values({
+          userId,
+          status: 'active',
+          datingMethod: method,
+          lmpDate: dates.lmpDate,
+          conceptionDate: dates.conceptionDate,
+          estimatedDueDate: dates.estimatedDueDate,
+          babyNickname: input.babyNickname || null,
+        });
+      }
 
-    if (input.activeModule === 'postpartum' && input.deliveryDate) {
-      await db
-        .update(postpartumProfiles)
-        .set({ status: 'archived', updatedAt: new Date() })
-        .where(and(eq(postpartumProfiles.userId, userId), eq(postpartumProfiles.status, 'active')));
+      if (input.activeModule === 'postpartum' && input.deliveryDate) {
+        await tx
+          .update(postpartumProfiles)
+          .set({ status: 'archived', updatedAt: new Date() })
+          .where(and(eq(postpartumProfiles.userId, userId), eq(postpartumProfiles.status, 'active')));
 
-      await db.insert(postpartumProfiles).values({
-        userId,
-        deliveryDate: input.deliveryDate,
-        deliveryType: input.deliveryType ?? 'vaginal',
-        babyName: input.babyName || null,
-        status: 'active',
-      });
+        await tx.insert(postpartumProfiles).values({
+          userId,
+          deliveryDate: input.deliveryDate,
+          deliveryType: input.deliveryType ?? 'vaginal',
+          babyName: input.babyName || null,
+          status: 'active',
+        });
+      }
+    });
+
+    if (createdCycle) {
+      await recalculateUserCycles(userId);
     }
 
     return await getBootstrapData(userId);

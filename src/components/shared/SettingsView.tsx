@@ -1,10 +1,27 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Download, Library, LogOut, ShieldCheck, Trash2, User } from 'lucide-react';
 import { toast } from 'sonner';
 import type { HealthModule } from '../../lib/health-calculations.ts';
 import type { BootstrapPayload } from '../../lib/types.ts';
 import { PWAInstallButton } from '../PWAInstall.tsx';
 import { Button, Card, Dialog, FieldLabel, Input, Select, TintedIconBox } from '../ui/primitives.tsx';
+
+const COMMON_TIMEZONES = [
+  'UTC',
+  'America/Los_Angeles',
+  'America/Denver',
+  'America/Chicago',
+  'America/New_York',
+  'America/Toronto',
+  'Europe/London',
+  'Europe/Paris',
+  'Europe/Berlin',
+  'Asia/Dubai',
+  'Asia/Kolkata',
+  'Asia/Singapore',
+  'Asia/Tokyo',
+  'Australia/Sydney',
+];
 
 interface SettingsViewProps {
   data: BootstrapPayload;
@@ -14,6 +31,7 @@ interface SettingsViewProps {
     averageCycleLength: number;
     averagePeriodLength: number;
     lutealPhaseLength: number;
+    timezone: string;
   }) => Promise<void>;
   onExportData: () => Promise<void>;
   onDeleteAccount: () => Promise<void>;
@@ -34,11 +52,26 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [avgCycle, setAvgCycle] = useState(data.user.averageCycleLength);
   const [avgPeriod, setAvgPeriod] = useState(data.user.averagePeriodLength);
   const [luteal, setLuteal] = useState(data.user.lutealPhaseLength);
+  const [timezone, setTimezone] = useState(data.user.timezone || 'UTC');
   const [saving, setSaving] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [confirmText, setConfirmText] = useState('');
   const [deleting, setDeleting] = useState(false);
+
+  useEffect(() => {
+    setDisplayName(data.user.displayName ?? '');
+    setActiveModule(data.user.activeModule);
+    setAvgCycle(data.user.averageCycleLength);
+    setAvgPeriod(data.user.averagePeriodLength);
+    setLuteal(data.user.lutealPhaseLength);
+    setTimezone(data.user.timezone || 'UTC');
+  }, [data.user]);
+
+  const timezoneOptions = useMemo(() => {
+    const localTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    return Array.from(new Set([timezone, localTz, ...COMMON_TIMEZONES].filter(Boolean)));
+  }, [timezone]);
 
   return (
     <div className="space-y-7 max-w-3xl">
@@ -67,8 +100,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               averageCycleLength: avgCycle,
               averagePeriodLength: avgPeriod,
               lutealPhaseLength: luteal,
+              timezone,
             })
               .then(() => toast.success('Preferences saved.'))
+              .catch((err) =>
+                toast.error(err instanceof Error ? err.message : 'Unable to save preferences.'),
+              )
               .finally(() => setSaving(false));
           }}
           className="space-y-4"
@@ -138,6 +175,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </div>
           </div>
 
+          <div>
+            <FieldLabel htmlFor="set-tz">Timezone</FieldLabel>
+            <Select id="set-tz" value={timezone} onChange={(e) => setTimezone(e.target.value)}>
+              {timezoneOptions.map((tz) => (
+                <option key={tz} value={tz}>
+                  {tz}
+                </option>
+              ))}
+            </Select>
+          </div>
+
           <div className="flex justify-end pt-2">
             <Button type="submit" variant="primary" disabled={saving}>
               {saving ? 'Saving...' : 'Save preferences'}
@@ -166,6 +214,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               setExporting(true);
               void onExportData()
                 .then(() => toast.success('Health data export downloaded.'))
+                .catch((err) =>
+                  toast.error(err instanceof Error ? err.message : 'Unable to export data.'),
+                )
                 .finally(() => setExporting(false));
             }}
           >
@@ -222,10 +273,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               disabled={confirmText !== 'DELETE' || deleting}
               onClick={() => {
                 setDeleting(true);
-                void onDeleteAccount().finally(() => {
-                  setDeleting(false);
-                  setDeleteDialogOpen(false);
-                });
+                void onDeleteAccount()
+                  .then(() => {
+                    setDeleteDialogOpen(false);
+                    setConfirmText('');
+                  })
+                  .catch((err) =>
+                    toast.error(err instanceof Error ? err.message : 'Unable to delete account.'),
+                  )
+                  .finally(() => setDeleting(false));
               }}
             >
               {deleting ? 'Deleting...' : 'Permanently delete'}

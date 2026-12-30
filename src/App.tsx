@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged, type User as FirebaseUser } from 'firebase/auth';
 import {
   Baby,
@@ -10,6 +10,7 @@ import {
   Library,
   Settings,
 } from 'lucide-react';
+import { format } from 'date-fns';
 import { Toaster, toast } from 'sonner';
 import { LandingAuth } from './components/LandingAuth.tsx';
 import { MenstrualModule } from './components/modules/MenstrualModule.tsx';
@@ -24,7 +25,7 @@ import { SettingsView } from './components/shared/SettingsView.tsx';
 import { UnifiedCalendar } from './components/shared/UnifiedCalendar.tsx';
 import { auth, authFetch, logOut, signInWithGoogle } from './lib/firebase.ts';
 import type { HealthModule } from './lib/health-calculations.ts';
-import type { BootstrapPayload } from './lib/types.ts';
+import type { BootstrapPayload, UserProfile } from './lib/types.ts';
 
 type ActiveRoute =
   | 'menstrual'
@@ -85,6 +86,50 @@ export default function App() {
     return () => unsubscribe();
   }, [refreshData]);
 
+  const firedRemindersRef = useRef<Set<string>>(new Set());
+
+  // Check enabled database reminders while the app is open
+  useEffect(() => {
+    if (!data || data.reminders.length === 0) return;
+
+    const checkReminders = () => {
+      const now = new Date();
+      const weekday = format(now, 'EEE');
+      const currentTime = format(now, 'HH:mm');
+      const dateKey = format(now, 'yyyy-MM-dd');
+
+      for (const rem of data.reminders) {
+        if (!rem.enabled) continue;
+        if (!rem.daysOfWeek.includes(weekday)) continue;
+        if (rem.timeOfDay !== currentTime) continue;
+
+        const key = `${rem.id}:${dateKey}:${currentTime}`;
+        if (firedRemindersRef.current.has(key)) continue;
+        firedRemindersRef.current.add(key);
+
+        toast.info(`Reminder: ${rem.title}`, {
+          description: rem.notes || `Scheduled for ${rem.timeOfDay}`,
+          duration: 8000,
+        });
+
+        if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
+          try {
+            new Notification("Women's Health Companion", {
+              body: `${rem.title}${rem.notes ? ` — ${rem.notes}` : ''}`,
+              icon: '/icon.svg',
+            });
+          } catch {
+            // Browser denied notification creation; in-app toast already shown
+          }
+        }
+      }
+    };
+
+    checkReminders();
+    const interval = window.setInterval(checkReminders, 30_000);
+    return () => window.clearInterval(interval);
+  }, [data]);
+
   const handleSignIn = async () => {
     setAuthError(null);
     try {
@@ -94,14 +139,31 @@ export default function App() {
       if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
         return;
       }
+      if (code === 'auth/popup-blocked') {
+        setAuthError('Sign-in pop-up was blocked by your browser. Please allow pop-ups for this site and try again.');
+        return;
+      }
+      if (code === 'auth/unauthorized-domain') {
+        setAuthError('This domain is not yet authorized in Firebase Authentication. Please check your Firebase console settings.');
+        return;
+      }
+      if (code === 'auth/network-request-failed') {
+        setAuthError('Network error while connecting to sign-in. Please check your connection and try again.');
+        return;
+      }
       setAuthError('Unable to complete sign-in. Please allow pop-ups and try again.');
     }
   };
 
   const handleSignOut = async () => {
-    await logOut();
-    setData(null);
-    toast.success('Signed out safely.');
+    try {
+      await logOut();
+      firedRemindersRef.current.clear();
+      setData(null);
+      toast.success('Signed out safely.');
+    } catch {
+      toast.error('Unable to sign out right now. Please try again.');
+    }
   };
 
   const handleCompleteOnboarding = async (payload: OnboardingPayload) => {
@@ -115,22 +177,27 @@ export default function App() {
   };
 
   const handleSwitchModule = async (mod: HealthModule) => {
+    const previousRoute = activeRoute;
     setActiveRoute(mod);
     if (!data || data.user.activeModule === mod) return;
     try {
-      await apiJson('/api/profile', {
+      const res = await apiJson<{ user: UserProfile }>('/api/profile', {
         method: 'PATCH',
         body: JSON.stringify({ activeModule: mod }),
       });
-      await refreshData(false);
-    } catch {
-      toast.error('Unable to switch default module right now.');
+      setData((prev) => (prev ? { ...prev, user: res.user } : prev));
+    } catch (err) {
+      setActiveRoute(previousRoute);
+      toast.error(err instanceof Error ? err.message : 'Unable to switch active module right now.');
     }
   };
 
   const handleExportData = async () => {
     const res = await authFetch('/api/account/export');
-    if (!res.ok) throw new Error('Export failed.');
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      throw new Error((body as { error?: string }).error ?? 'Export failed. Please try again.');
+    }
     const blob = await res.blob();
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -145,6 +212,7 @@ export default function App() {
   const handleDeleteAccount = async () => {
     await apiJson('/api/account', { method: 'DELETE' });
     await logOut();
+    firedRemindersRef.current.clear();
     setData(null);
     toast.success('Your account and records have been permanently deleted.');
   };
@@ -435,11 +503,18 @@ export default function App() {
           {activeRoute === 'pregnancy' && (
             <PregnancyModule
               data={data}
-              onSavePregnancy={async (payload) => {
-                await apiJson('/api/pregnancies', {
-                  method: 'POST',
-                  body: JSON.stringify(payload),
-                });
+              onSavePregnancy={async (payload, id) => {
+                if (id) {
+                  await apiJson(`/api/pregnancies/${id}`, {
+                    method: 'PATCH',
+                    body: JSON.stringify(payload),
+                  });
+                } else {
+                  await apiJson('/api/pregnancies', {
+                    method: 'POST',
+                    body: JSON.stringify(payload),
+                  });
+                }
                 await refreshData(false);
               }}
               onAddMilestone={async (payload) => {
@@ -477,11 +552,18 @@ export default function App() {
           {activeRoute === 'postpartum' && (
             <PostpartumModule
               data={data}
-              onSaveProfile={async (payload) => {
-                await apiJson('/api/postpartum-profiles', {
-                  method: 'POST',
-                  body: JSON.stringify(payload),
-                });
+              onSaveProfile={async (payload, id) => {
+                if (id) {
+                  await apiJson(`/api/postpartum-profiles/${id}`, {
+                    method: 'PATCH',
+                    body: JSON.stringify(payload),
+                  });
+                } else {
+                  await apiJson('/api/postpartum-profiles', {
+                    method: 'POST',
+                    body: JSON.stringify(payload),
+                  });
+                }
                 await refreshData(false);
               }}
               onAddFeeding={async (payload) => {
@@ -536,11 +618,18 @@ export default function App() {
           {activeRoute === 'care' && (
             <CareView
               data={data}
-              onSaveAppointment={async (payload) => {
-                await apiJson('/api/appointments', {
-                  method: 'POST',
-                  body: JSON.stringify(payload),
-                });
+              onSaveAppointment={async (payload, id) => {
+                if (id) {
+                  await apiJson(`/api/appointments/${id}`, {
+                    method: 'PATCH',
+                    body: JSON.stringify(payload),
+                  });
+                } else {
+                  await apiJson('/api/appointments', {
+                    method: 'POST',
+                    body: JSON.stringify(payload),
+                  });
+                }
                 await refreshData(false);
               }}
               onToggleAppointment={async (id, completed) => {
@@ -554,11 +643,18 @@ export default function App() {
                 await apiJson(`/api/appointments/${id}`, { method: 'DELETE' });
                 await refreshData(false);
               }}
-              onSaveReminder={async (payload) => {
-                await apiJson('/api/reminders', {
-                  method: 'POST',
-                  body: JSON.stringify(payload),
-                });
+              onSaveReminder={async (payload, id) => {
+                if (id) {
+                  await apiJson(`/api/reminders/${id}`, {
+                    method: 'PATCH',
+                    body: JSON.stringify(payload),
+                  });
+                } else {
+                  await apiJson('/api/reminders', {
+                    method: 'POST',
+                    body: JSON.stringify(payload),
+                  });
+                }
                 await refreshData(false);
               }}
               onToggleReminder={async (id, enabled) => {

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   CartesianGrid,
   Line,
@@ -39,12 +39,15 @@ import { WellnessImage } from '../visuals/WellnessImage.tsx';
 
 interface PostpartumModuleProps {
   data: BootstrapPayload;
-  onSaveProfile: (payload: {
-    deliveryDate: string;
-    deliveryType: 'vaginal' | 'cesarean' | 'assisted';
-    babyName?: string;
-    notes?: string;
-  }) => Promise<void>;
+  onSaveProfile: (
+    payload: {
+      deliveryDate: string;
+      deliveryType: 'vaginal' | 'cesarean' | 'assisted';
+      babyName?: string;
+      notes?: string;
+    },
+    id?: number,
+  ) => Promise<void>;
   onAddFeeding: (payload: {
     postpartumId: number;
     logDate: string;
@@ -100,6 +103,7 @@ export const PostpartumModule: React.FC<PostpartumModuleProps> = ({
   const [deliveryType, setDeliveryType] = useState<'vaginal' | 'cesarean' | 'assisted'>('vaginal');
   const [babyName, setBabyName] = useState('');
   const [profileNotes, setProfileNotes] = useState('');
+  const [savingProfile, setSavingProfile] = useState(false);
 
   // Feeding log state
   const [feedingType, setFeedingType] = useState<FeedingLog['feedingType']>('breast_both');
@@ -107,6 +111,7 @@ export const PostpartumModule: React.FC<PostpartumModuleProps> = ({
   const [amountMl, setAmountMl] = useState('');
   const [feedingNotes, setFeedingNotes] = useState('');
   const [savingFeed, setSavingFeed] = useState(false);
+  const [deletingFeedId, setDeletingFeedId] = useState<number | null>(null);
 
   // Recovery log state
   const [recDate, setRecDate] = useState(todayISODate());
@@ -132,8 +137,11 @@ export const PostpartumModule: React.FC<PostpartumModuleProps> = ({
 
   const syncRecDate = (next: string) => {
     setRecDate(next);
+  };
+
+  useEffect(() => {
     const match = activeProfile
-      ? data.postpartumRecoveryLogs.find((r) => r.postpartumId === activeProfile.id && r.logDate === next)
+      ? data.postpartumRecoveryLogs.find((r) => r.postpartumId === activeProfile.id && r.logDate === recDate)
       : undefined;
     setBleedingLevel(match?.bleedingLevel ?? '');
     setPainLevel(match?.painLevel?.toString() ?? '');
@@ -143,7 +151,7 @@ export const PostpartumModule: React.FC<PostpartumModuleProps> = ({
     setPhysSymptoms(match?.physicalSymptoms ?? []);
     setEmotionalNotes(match?.emotionalNotes ?? '');
     setMilestoneNote(match?.milestoneNote ?? '');
-  };
+  }, [activeProfile, data.postpartumRecoveryLogs, recDate]);
 
   const todayFeeds = useMemo(() => {
     if (!activeProfile) return [];
@@ -231,15 +239,21 @@ export const PostpartumModule: React.FC<PostpartumModuleProps> = ({
           <form
             onSubmit={(e) => {
               e.preventDefault();
+              setSavingProfile(true);
               void onSaveProfile({
                 deliveryDate,
                 deliveryType,
                 babyName: babyName.trim() || undefined,
                 notes: profileNotes.trim() || undefined,
-              }).then(() => {
-                toast.success('Postpartum profile created.');
-                setSetupOpen(false);
-              });
+              })
+                .then(() => {
+                  toast.success('Postpartum profile created.');
+                  setSetupOpen(false);
+                })
+                .catch((err) =>
+                  toast.error(err instanceof Error ? err.message : 'Unable to create profile.'),
+                )
+                .finally(() => setSavingProfile(false));
             }}
             className="space-y-4"
           >
@@ -278,12 +292,23 @@ export const PostpartumModule: React.FC<PostpartumModuleProps> = ({
                 onChange={(e) => setBabyName(e.target.value)}
               />
             </div>
+            <div>
+              <FieldLabel htmlFor="pp-notes" hint="optional">
+                Notes
+              </FieldLabel>
+              <Textarea
+                id="pp-notes"
+                value={profileNotes}
+                onChange={(e) => setProfileNotes(e.target.value)}
+                placeholder="Birth reflections, recovery reminders, or support details..."
+              />
+            </div>
             <div className="flex justify-end gap-2 pt-2">
               <Button variant="ghost" onClick={() => setSetupOpen(false)}>
                 Cancel
               </Button>
-              <Button type="submit" variant="sage">
-                Save profile
+              <Button type="submit" variant="sage" disabled={savingProfile}>
+                {savingProfile ? 'Saving...' : 'Save profile'}
               </Button>
             </div>
           </form>
@@ -402,11 +427,14 @@ export const PostpartumModule: React.FC<PostpartumModuleProps> = ({
                 milestoneNote: milestoneNote.trim() || null,
               })
                 .then(() => toast.success('Recovery entry saved.'))
+                .catch((err) =>
+                  toast.error(err instanceof Error ? err.message : 'Unable to save recovery entry.'),
+                )
                 .finally(() => setSavingRec(false));
             }}
             className="mt-5 space-y-5"
           >
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
               <div>
                 <FieldLabel htmlFor="rec-bleed">Bleeding</FieldLabel>
                 <Select
@@ -453,6 +481,22 @@ export const PostpartumModule: React.FC<PostpartumModuleProps> = ({
                 </Select>
               </div>
               <div>
+                <FieldLabel htmlFor="rec-energy" hint="1–5">
+                  Energy
+                </FieldLabel>
+                <Select
+                  id="rec-energy"
+                  value={energyLevel}
+                  onChange={(e) => setEnergyLevel(e.target.value)}
+                >
+                  <option value="1">1 · Very low</option>
+                  <option value="2">2 · Low</option>
+                  <option value="3">3 · Steady</option>
+                  <option value="4">4 · Good</option>
+                  <option value="5">5 · Rested</option>
+                </Select>
+              </div>
+              <div className="col-span-2 sm:col-span-1">
                 <FieldLabel htmlFor="rec-sleep" hint="hrs">
                   Sleep
                 </FieldLabel>
@@ -564,6 +608,9 @@ export const PostpartumModule: React.FC<PostpartumModuleProps> = ({
                     toast.success('Feeding logged.');
                     setFeedingNotes('');
                   })
+                  .catch((err) =>
+                    toast.error(err instanceof Error ? err.message : 'Unable to log feeding.'),
+                  )
                   .finally(() => setSavingFeed(false));
               }}
               className="space-y-3"
@@ -605,12 +652,23 @@ export const PostpartumModule: React.FC<PostpartumModuleProps> = ({
                     id="feed-ml"
                     type="number"
                     min={0}
-                    max={500}
+                    max={1000}
                     value={amountMl}
                     onChange={(e) => setAmountMl(e.target.value)}
                     placeholder="60"
                   />
                 </div>
+              </div>
+              <div>
+                <FieldLabel htmlFor="feed-notes" hint="optional">
+                  Notes
+                </FieldLabel>
+                <Input
+                  id="feed-notes"
+                  value={feedingNotes}
+                  onChange={(e) => setFeedingNotes(e.target.value)}
+                  placeholder="Latch, side, or comfort notes..."
+                />
               </div>
               <Button type="submit" variant="primary" className="w-full" disabled={savingFeed}>
                 <Plus className="w-4 h-4" />
@@ -618,7 +676,11 @@ export const PostpartumModule: React.FC<PostpartumModuleProps> = ({
               </Button>
             </form>
 
-            {recentFeeds.length > 0 && (
+            {recentFeeds.length === 0 ? (
+              <p className="text-xs text-[#88747D] text-center py-2">
+                No feeding sessions recorded yet.
+              </p>
+            ) : (
               <div className="space-y-2 pt-2">
                 {recentFeeds.map((f) => (
                   <div
@@ -632,12 +694,22 @@ export const PostpartumModule: React.FC<PostpartumModuleProps> = ({
                         {f.durationMinutes ? ` · ${f.durationMinutes} min` : ''}
                         {f.amountMl ? ` · ${f.amountMl} ml` : ''}
                       </p>
+                      {f.notes && <p className="text-xs text-[#6E5C64] mt-0.5 truncate">{f.notes}</p>}
                     </div>
                     <button
                       type="button"
+                      disabled={deletingFeedId === f.id}
                       aria-label="Delete feeding"
-                      onClick={() => void onDeleteFeeding(f.id)}
-                      className="p-1.5 text-[#A8929B] hover:text-[#B83257] cursor-pointer"
+                      onClick={() => {
+                        setDeletingFeedId(f.id);
+                        void onDeleteFeeding(f.id)
+                          .then(() => toast.success('Feeding log deleted.'))
+                          .catch((err) =>
+                            toast.error(err instanceof Error ? err.message : 'Unable to delete feeding log.'),
+                          )
+                          .finally(() => setDeletingFeedId(null));
+                      }}
+                      className="p-1.5 text-[#A8929B] hover:text-[#B83257] cursor-pointer disabled:opacity-50"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -715,15 +787,24 @@ export const PostpartumModule: React.FC<PostpartumModuleProps> = ({
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            void onSaveProfile({
-              deliveryDate,
-              deliveryType,
-              babyName: babyName.trim() || undefined,
-              notes: profileNotes.trim() || undefined,
-            }).then(() => {
-              toast.success('Postpartum details updated.');
-              setSetupOpen(false);
-            });
+            setSavingProfile(true);
+            void onSaveProfile(
+              {
+                deliveryDate,
+                deliveryType,
+                babyName: babyName.trim() || undefined,
+                notes: profileNotes.trim() || undefined,
+              },
+              activeProfile.id,
+            )
+              .then(() => {
+                toast.success('Postpartum details updated.');
+                setSetupOpen(false);
+              })
+              .catch((err) =>
+                toast.error(err instanceof Error ? err.message : 'Unable to update details.'),
+              )
+              .finally(() => setSavingProfile(false));
           }}
           className="space-y-4"
         >
@@ -764,8 +845,8 @@ export const PostpartumModule: React.FC<PostpartumModuleProps> = ({
             <Button variant="ghost" onClick={() => setSetupOpen(false)}>
               Cancel
             </Button>
-            <Button type="submit" variant="sage">
-              Save changes
+            <Button type="submit" variant="sage" disabled={savingProfile}>
+              {savingProfile ? 'Saving...' : 'Save changes'}
             </Button>
           </div>
         </form>

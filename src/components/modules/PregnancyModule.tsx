@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { getWeeklyGuide, PREGNANCY_WEEKLY_GUIDES } from '../../lib/education-content.ts';
 import {
   calculatePregnancySummary,
+  derivePregnancyDates,
   formatReadableDate,
   todayISODate,
   toISODate,
@@ -31,14 +32,17 @@ import { WellnessImage } from '../visuals/WellnessImage.tsx';
 
 interface PregnancyModuleProps {
   data: BootstrapPayload;
-  onSavePregnancy: (payload: {
-    datingMethod: 'lmp' | 'edd' | 'conception';
-    lmpDate?: string;
-    estimatedDueDate?: string;
-    conceptionDate?: string;
-    babyNickname?: string;
-    notes?: string;
-  }) => Promise<void>;
+  onSavePregnancy: (
+    payload: {
+      datingMethod: 'lmp' | 'edd' | 'conception';
+      lmpDate?: string;
+      estimatedDueDate?: string;
+      conceptionDate?: string;
+      babyNickname?: string;
+      notes?: string;
+    },
+    id?: number,
+  ) => Promise<void>;
   onAddMilestone: (payload: {
     pregnancyId: number;
     title: string;
@@ -101,12 +105,31 @@ export const PregnancyModule: React.FC<PregnancyModuleProps> = ({
   const [msTitle, setMsTitle] = useState('');
   const [msDate, setMsDate] = useState(todayISODate());
   const [msNotes, setMsNotes] = useState('');
+  const [savingMilestone, setSavingMilestone] = useState(false);
+  const [busyMilestoneId, setBusyMilestoneId] = useState<number | null>(null);
 
   // Kick counter timer
   const [running, setRunning] = useState(false);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [kickCount, setKickCount] = useState(0);
   const [kickStartedAt, setKickStartedAt] = useState<string | null>(null);
+  const [savingKick, setSavingKick] = useState(false);
+  const [deletingKickId, setDeletingKickId] = useState<number | null>(null);
+
+  const dueDatePreview = useMemo(() => {
+    if (!dateInput) return null;
+    try {
+      const derived = derivePregnancyDates({
+        datingMethod,
+        lmpDate: datingMethod === 'lmp' ? dateInput : undefined,
+        estimatedDueDate: datingMethod === 'edd' ? dateInput : undefined,
+        conceptionDate: datingMethod === 'conception' ? dateInput : undefined,
+      });
+      return calculatePregnancySummary(derived.estimatedDueDate, derived.lmpDate);
+    } catch {
+      return null;
+    }
+  }, [datingMethod, dateInput]);
 
   useEffect(() => {
     if (!running) return;
@@ -121,8 +144,9 @@ export const PregnancyModule: React.FC<PregnancyModuleProps> = ({
   };
 
   const handleSaveKick = async () => {
-    if (!activePregnancy) return;
+    if (!activePregnancy || savingKick) return;
     const durationMinutes = Math.max(1, Math.round(elapsedSeconds / 60));
+    setSavingKick(true);
     try {
       await onSaveKickSession({
         pregnancyId: activePregnancy.id,
@@ -138,22 +162,31 @@ export const PregnancyModule: React.FC<PregnancyModuleProps> = ({
       setKickStartedAt(null);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Unable to save session.');
+    } finally {
+      setSavingKick(false);
     }
   };
 
   const handleSetupSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!dateInput) {
+      toast.error('Please select a date.');
+      return;
+    }
     setSavingPreg(true);
     try {
-      await onSavePregnancy({
-        datingMethod,
-        lmpDate: datingMethod === 'lmp' ? dateInput : undefined,
-        estimatedDueDate: datingMethod === 'edd' ? dateInput : undefined,
-        conceptionDate: datingMethod === 'conception' ? dateInput : undefined,
-        babyNickname: babyNickname.trim() || undefined,
-        notes: pregNotes.trim() || undefined,
-      });
-      toast.success('Pregnancy profile saved.');
+      await onSavePregnancy(
+        {
+          datingMethod,
+          lmpDate: datingMethod === 'lmp' ? dateInput : undefined,
+          estimatedDueDate: datingMethod === 'edd' ? dateInput : undefined,
+          conceptionDate: datingMethod === 'conception' ? dateInput : undefined,
+          babyNickname: babyNickname.trim() || undefined,
+          notes: pregNotes.trim() || undefined,
+        },
+        activePregnancy?.id,
+      );
+      toast.success(activePregnancy ? 'Pregnancy dating updated.' : 'Pregnancy profile saved.');
       setSetupOpen(false);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Unable to save pregnancy profile.');
@@ -247,6 +280,15 @@ export const PregnancyModule: React.FC<PregnancyModuleProps> = ({
                 onChange={(e) => setDateInput(e.target.value)}
               />
             </div>
+            {dueDatePreview && (
+              <div className="rounded-2xl border border-[#E5DAF3] bg-[#F6F2FD] px-4 py-3 text-xs text-[#453957] tabular-nums">
+                Estimated due date:{' '}
+                <strong className="font-semibold">
+                  {formatReadableDate(dueDatePreview.estimatedDueDate, 'MMM d, yyyy')}
+                </strong>{' '}
+                · Week {dueDatePreview.weeks}, day {dueDatePreview.days} ({dueDatePreview.trimesterLabel})
+              </div>
+            )}
             <div>
               <FieldLabel htmlFor="preg-nick" hint="optional">
                 Baby nickname
@@ -256,6 +298,17 @@ export const PregnancyModule: React.FC<PregnancyModuleProps> = ({
                 value={babyNickname}
                 onChange={(e) => setBabyNickname(e.target.value)}
                 placeholder="e.g., Little Rosebud"
+              />
+            </div>
+            <div>
+              <FieldLabel htmlFor="preg-notes" hint="optional">
+                Notes
+              </FieldLabel>
+              <Textarea
+                id="preg-notes"
+                value={pregNotes}
+                onChange={(e) => setPregNotes(e.target.value)}
+                placeholder="Clinician notes, ultrasound date, or personal details..."
               />
             </div>
             <div className="flex justify-end gap-2 pt-2">
@@ -329,7 +382,9 @@ export const PregnancyModule: React.FC<PregnancyModuleProps> = ({
                   setDateInput(
                     activePregnancy.datingMethod === 'edd'
                       ? activePregnancy.estimatedDueDate
-                      : activePregnancy.lmpDate ?? todayISODate(),
+                      : activePregnancy.datingMethod === 'conception'
+                        ? activePregnancy.conceptionDate ?? activePregnancy.lmpDate ?? todayISODate()
+                        : activePregnancy.lmpDate ?? todayISODate(),
                   );
                   setBabyNickname(activePregnancy.babyNickname ?? '');
                   setPregNotes(activePregnancy.notes ?? '');
@@ -472,7 +527,12 @@ export const PregnancyModule: React.FC<PregnancyModuleProps> = ({
               currentWeek={summary.weeks}
               personalMilestones={milestones}
               onToggleMilestone={(id, completed) => {
-                void onToggleMilestone(id, completed);
+                setBusyMilestoneId(id);
+                void onToggleMilestone(id, completed)
+                  .catch((err) =>
+                    toast.error(err instanceof Error ? err.message : 'Unable to update milestone.'),
+                  )
+                  .finally(() => setBusyMilestoneId(null));
               }}
             />
           </div>
@@ -491,8 +551,16 @@ export const PregnancyModule: React.FC<PregnancyModuleProps> = ({
                   >
                     <button
                       type="button"
-                      onClick={() => void onToggleMilestone(m.id, !m.completed)}
-                      className="flex items-center gap-3 text-left min-w-0 flex-1 cursor-pointer"
+                      disabled={busyMilestoneId === m.id}
+                      onClick={() => {
+                        setBusyMilestoneId(m.id);
+                        void onToggleMilestone(m.id, !m.completed)
+                          .catch((err) =>
+                            toast.error(err instanceof Error ? err.message : 'Unable to update milestone.'),
+                          )
+                          .finally(() => setBusyMilestoneId(null));
+                      }}
+                      className="flex items-center gap-3 text-left min-w-0 flex-1 cursor-pointer disabled:opacity-60"
                     >
                       <span
                         className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border transition-colors ${
@@ -514,9 +582,18 @@ export const PregnancyModule: React.FC<PregnancyModuleProps> = ({
                     </button>
                     <button
                       type="button"
+                      disabled={busyMilestoneId === m.id}
                       aria-label={`Delete ${m.title}`}
-                      onClick={() => void onDeleteMilestone(m.id)}
-                      className="p-2 text-[#A8929B] hover:text-[#B83257] cursor-pointer"
+                      onClick={() => {
+                        setBusyMilestoneId(m.id);
+                        void onDeleteMilestone(m.id)
+                          .then(() => toast.success('Milestone deleted.'))
+                          .catch((err) =>
+                            toast.error(err instanceof Error ? err.message : 'Unable to delete milestone.'),
+                          )
+                          .finally(() => setBusyMilestoneId(null));
+                      }}
+                      className="p-2 text-[#A8929B] hover:text-[#B83257] cursor-pointer disabled:opacity-50"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -594,8 +671,8 @@ export const PregnancyModule: React.FC<PregnancyModuleProps> = ({
 
             {kickCount > 0 && (
               <div className="mt-4">
-                <Button variant="primary" size="sm" onClick={() => void handleSaveKick()}>
-                  Save session
+                <Button variant="primary" size="sm" disabled={savingKick} onClick={() => void handleSaveKick()}>
+                  {savingKick ? 'Saving...' : 'Save session'}
                 </Button>
               </div>
             )}
@@ -622,9 +699,18 @@ export const PregnancyModule: React.FC<PregnancyModuleProps> = ({
                   </div>
                   <button
                     type="button"
+                    disabled={deletingKickId === s.id}
                     aria-label="Delete session"
-                    onClick={() => void onDeleteKickSession(s.id)}
-                    className="p-1.5 text-[#A8929B] hover:text-[#B83257] cursor-pointer"
+                    onClick={() => {
+                      setDeletingKickId(s.id);
+                      void onDeleteKickSession(s.id)
+                        .then(() => toast.success('Movement session deleted.'))
+                        .catch((err) =>
+                          toast.error(err instanceof Error ? err.message : 'Unable to delete session.'),
+                        )
+                        .finally(() => setDeletingKickId(null));
+                    }}
+                    className="p-1.5 text-[#A8929B] hover:text-[#B83257] cursor-pointer disabled:opacity-50"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -670,6 +756,15 @@ export const PregnancyModule: React.FC<PregnancyModuleProps> = ({
               onChange={(e) => setDateInput(e.target.value)}
             />
           </div>
+          {dueDatePreview && (
+            <div className="rounded-2xl border border-[#E5DAF3] bg-[#F6F2FD] px-4 py-3 text-xs text-[#453957] tabular-nums">
+              Estimated due date:{' '}
+              <strong className="font-semibold">
+                {formatReadableDate(dueDatePreview.estimatedDueDate, 'MMM d, yyyy')}
+              </strong>{' '}
+              · Week {dueDatePreview.weeks}, day {dueDatePreview.days} ({dueDatePreview.trimesterLabel})
+            </div>
+          )}
           <div>
             <FieldLabel htmlFor="upd-nick" hint="optional">
               Baby nickname
@@ -709,19 +804,28 @@ export const PregnancyModule: React.FC<PregnancyModuleProps> = ({
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            if (!msTitle.trim()) return;
+            if (!msTitle.trim()) {
+              toast.error('Please enter a milestone title.');
+              return;
+            }
+            setSavingMilestone(true);
             void onAddMilestone({
               pregnancyId: activePregnancy.id,
               title: msTitle.trim(),
               milestoneDate: msDate,
               weekNumber: summary.weeks,
               notes: msNotes.trim() || undefined,
-            }).then(() => {
-              toast.success('Milestone added.');
-              setMsTitle('');
-              setMsNotes('');
-              setMilestoneOpen(false);
-            });
+            })
+              .then(() => {
+                toast.success('Milestone added.');
+                setMsTitle('');
+                setMsNotes('');
+                setMilestoneOpen(false);
+              })
+              .catch((err) =>
+                toast.error(err instanceof Error ? err.message : 'Unable to add milestone.'),
+              )
+              .finally(() => setSavingMilestone(false));
           }}
           className="space-y-4"
         >
@@ -755,8 +859,8 @@ export const PregnancyModule: React.FC<PregnancyModuleProps> = ({
             <Button variant="ghost" onClick={() => setMilestoneOpen(false)}>
               Cancel
             </Button>
-            <Button type="submit" variant="lavender">
-              Save milestone
+            <Button type="submit" variant="lavender" disabled={savingMilestone}>
+              {savingMilestone ? 'Saving...' : 'Save milestone'}
             </Button>
           </div>
         </form>

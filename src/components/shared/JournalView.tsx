@@ -52,6 +52,7 @@ export const JournalView: React.FC<JournalViewProps> = ({ data, onSaveEntry, onD
   const [mood, setMood] = useState('');
   const [tagsRaw, setTagsRaw] = useState('');
   const [saving, setSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -175,9 +176,18 @@ export const JournalView: React.FC<JournalViewProps> = ({ data, onSaveEntry, onD
                   </p>
                   <button
                     type="button"
-                    aria-label="Delete entry"
-                    onClick={() => void onDeleteEntry(entry.id).then(() => toast.success('Entry deleted.'))}
-                    className="p-1.5 rounded-xl text-[#A8929B] hover:text-[#B83257] hover:bg-[#FFF1F4] cursor-pointer transition-colors"
+                    disabled={deletingId === entry.id}
+                    aria-label={`Delete ${entry.title}`}
+                    onClick={() => {
+                      setDeletingId(entry.id);
+                      void onDeleteEntry(entry.id)
+                        .then(() => toast.success('Entry deleted.'))
+                        .catch((err) =>
+                          toast.error(err instanceof Error ? err.message : 'Unable to delete entry.'),
+                        )
+                        .finally(() => setDeletingId(null));
+                    }}
+                    className="p-1.5 rounded-xl text-[#A8929B] hover:text-[#B83257] hover:bg-[#FFF1F4] cursor-pointer transition-colors disabled:opacity-50"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -213,7 +223,10 @@ export const JournalView: React.FC<JournalViewProps> = ({ data, onSaveEntry, onD
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            if (!title.trim() || !content.trim()) return;
+            if (!title.trim() || !content.trim()) {
+              toast.error('Please enter both a title and reflection.');
+              return;
+            }
             setSaving(true);
             const tags = tagsRaw
               .split(',')
@@ -235,6 +248,9 @@ export const JournalView: React.FC<JournalViewProps> = ({ data, onSaveEntry, onD
                 toast.success(editing ? 'Entry updated.' : 'Journal entry saved.');
                 setDialogOpen(false);
               })
+              .catch((err) =>
+                toast.error(err instanceof Error ? err.message : 'Unable to save journal entry.'),
+              )
               .finally(() => setSaving(false));
           }}
           className="space-y-4"
